@@ -9,7 +9,58 @@ import json
 from io import BytesIO
 import zipfile
 
-st.set_page_config(page_title="Minitab DIY", layout="wide")
+st.set_page_config(
+    page_title="Minitab DIY",
+    layout="wide",
+    initial_sidebar_state="collapsed"
+)
+
+# ==============================================================================
+# ปรับแต่ง CSS ให้ปุ่มใหญ่ กดง่าย หน้าตาสะอาดตา (Executive Light Clean)
+# ==============================================================================
+st.markdown("""
+<style>
+    /* พื้นหลังหลักและระยะขอบ */
+    .block-container {
+        padding-top: 1.5rem;
+        padding-bottom: 2.5rem;
+        max-width: 1440px;
+    }
+    /* ปุ่มกดทั้งหมดให้ใหญ่ ชัดเจน กดง่าย */
+    div.stButton > button, div.stDownloadButton > button {
+        min-height: 44px;
+        font-size: 15px !important;
+        font-weight: 600 !important;
+        border-radius: 10px !important;
+        padding: 0.45rem 1.1rem !important;
+        transition: all 0.15s ease-in-out;
+    }
+    div.stButton > button[kind="primary"] {
+        background-color: #2563EB;
+        border: none;
+    }
+    div.stButton > button[kind="primary"]:hover {
+        background-color: #1D4ED8;
+        transform: translateY(-1px);
+    }
+    /* แท็บเมนูให้ใหญ่และอ่านง่าย */
+    button[data-baseweb="tab"] {
+        font-size: 15px !important;
+        font-weight: 600 !important;
+        padding: 10px 18px !important;
+    }
+    /* Expander ให้ดูเหมือนการ์ดสะอาดตา */
+    div[data-testid="stExpander"] {
+        border-radius: 10px;
+        border: 1px solid #E2E8F0;
+        background-color: #FFFFFF;
+    }
+    /* ปรับระยะช่อง Input/Select ให้ไม่อึดอัด */
+    div[data-baseweb="select"] > div, input {
+        border-radius: 8px !important;
+    }
+</style>
+""", unsafe_allow_html=True)
 
 # ==============================================================================
 # ฟังก์ชันช่วยเหลือพื้นฐาน (Helper Functions)
@@ -103,38 +154,39 @@ if "editor_ver" not in st.session_state:
     st.session_state.editor_ver = 0
 
 # ==============================================================================
-# หน้าแรก (Home Launcher) - เลือก 2 แอพการใช้งาน
+# หน้าแรก (Home Launcher) - การ์ดใหญ่ กดง่าย
 # ==============================================================================
 if st.session_state.current_app is None:
-    st.markdown("<h1 style='text-align: center; margin-bottom: 0.2rem;'>📊 Minitab DIY</h1>", unsafe_allow_html=True)
-    st.markdown("<p style='text-align: center; color: #666; margin-bottom: 2.5rem;'>เลือกเครื่องมือที่ต้องการใช้งาน</p>", unsafe_allow_html=True)
+    st.markdown("<div style='height: 1.5rem;'></div>", unsafe_allow_html=True)
+    st.markdown("<h1 style='text-align: center; font-size: 2.6rem; margin-bottom: 0.3rem;'>📊 Minitab DIY</h1>", unsafe_allow_html=True)
+    st.markdown("<p style='text-align: center; font-size: 1.1rem; color: #64748B; margin-bottom: 2.5rem;'>เลือกโหมดเครื่องมือวิเคราะห์คุณภาพที่ต้องการใช้งาน</p>", unsafe_allow_html=True)
 
-    sp_l, col_app1, col_app2, sp_r = st.columns([0.5, 2, 2, 0.5], gap="large")
+    sp_l, col_app1, col_app2, sp_r = st.columns([0.4, 2, 2, 0.4], gap="large")
 
     with col_app1:
         with st.container(border=True):
-            st.markdown("### 🛠️ FA prepare")
+            st.markdown("## 🛠️ FA prepare")
             st.markdown(
-                "ชุดเครื่องมือวิเคราะห์ข้อมูลสำหรับเตรียมงาน FA ครบวงจรในหน้าเดียว:\n"
+                "วิเคราะห์ข้อมูลสำหรับเตรียมรายงาน FA ครบในหน้าเดียว:\n\n"
                 "- **Boxplot** แยกตาม Cavity พร้อมเส้น USL / Target / LSL\n"
                 "- **Process Capability** (Histogram, Cp, Cpk, Pp, Ppk, Cpm)\n"
-                "- **Probability Plot** เช็ก P-Value และคลิกจุดบนกราฟเพื่อแก้ตัวเลขได้ทันที"
+                "- **Probability Plot** เช็ก P-Value และคลิกแก้จุดบนกราฟได้ทันที"
             )
-            st.write("")
+            st.markdown("<div style='height: 0.8rem;'></div>", unsafe_allow_html=True)
             if st.button("🚀 เข้าใช้งาน FA prepare", type="primary", use_container_width=True):
                 st.session_state.current_app = "FA"
                 st.rerun()
 
     with col_app2:
         with st.container(border=True):
-            st.markdown("### 📦 Normal Boxplot")
+            st.markdown("## 📦 Normal Boxplot")
             st.markdown(
-                "ชุดสร้างกราฟ Boxplot แบบละเอียดสไตล์ Minitab แท้:\n"
+                "สร้างกราฟ Boxplot แบบละเอียดสไตล์ Minitab แท้:\n\n"
                 "- **แยกกราฟอัตโนมัติ** รายพอยต์ (`B1`, `B2`, `B3`...)\n"
-                "- **จัดกลุ่มหลายชั้น (1–4 ชั้น)** เช่น `Cav` $\\rightarrow$ `Month` $\\rightarrow$ `INV` และเรียงลำดับเองได้\n"
-                "- **รองรับ Inner Spec (± จาก Nominal)** พร้อมเซฟ Setting ติดไปกับไฟล์ Excel"
+                "- **จัดกลุ่มหลายชั้น (1–4 ชั้น)** พร้อมจัดลำดับแกน X เองได้\n"
+                "- **รองรับ Inner Spec (± จาก Nominal)** และเซฟ Setting ลง Excel"
             )
-            st.write("")
+            st.markdown("<div style='height: 0.8rem;'></div>", unsafe_allow_html=True)
             if st.button("🚀 เข้าใช้งาน Normal Boxplot", type="primary", use_container_width=True):
                 st.session_state.current_app = "NB"
                 st.rerun()
@@ -143,85 +195,82 @@ if st.session_state.current_app is None:
 
 
 # ==============================================================================
-# แถบนำทางด้านบนของ Sidebar (ปุ่มกลับหน้าหลัก / สลับแอพ)
+# ส่วนหัวเว็บ (Top Navigation Bar) + แถบอัปโหลดและตารางข้อมูล
 # ==============================================================================
-with st.sidebar:
-    nav1, nav2 = st.columns([1, 1])
-    with nav1:
+def render_top_bar_and_data(app_title, switch_label, switch_target):
+    h_col1, h_col2, h_col3 = st.columns([3.5, 1, 1.2], vertical_alignment="center")
+    with h_col1:
+        st.markdown(f"<h1 style='margin: 0; font-size: 2rem;'>{app_title}</h1>", unsafe_allow_html=True)
+    with h_col2:
         if st.button("🏠 หน้าแรก", use_container_width=True):
             st.session_state.current_app = None
             st.rerun()
-    with nav2:
-        other_label = "📦 ไป Boxplot" if st.session_state.current_app == "FA" else "🛠️ ไป FA"
-        if st.button(other_label, use_container_width=True):
-            st.session_state.current_app = "NB" if st.session_state.current_app == "FA" else "FA"
+    with h_col3:
+        if st.button(switch_label, use_container_width=True):
+            st.session_state.current_app = switch_target
             st.rerun()
-    st.divider()
 
-# ==============================================================================
-# ส่วนจัดการไฟล์และตารางข้อมูล (ใช้ร่วมกันแต่แยกหน้าตาให้สะอาด)
-# ==============================================================================
-st.sidebar.subheader("📁 1. ข้อมูล (Data)")
-uploaded_file = st.sidebar.file_uploader("อัปโหลดไฟล์ Excel หรือ CSV", type=["xlsx", "csv"], label_visibility="collapsed")
+    st.markdown("<div style='height: 0.5rem;'></div>", unsafe_allow_html=True)
 
-btn_col1, btn_col2 = st.sidebar.columns(2)
-with btn_col1:
-    if st.button("📥 โหลดไฟล์", use_container_width=True):
-        if uploaded_file is not None:
-            if uploaded_file.name.endswith(".csv"):
-                temp_df = pd.read_csv(uploaded_file)
-                st.session_state.loaded_settings = {}
-            else:
-                xls = pd.ExcelFile(uploaded_file)
-                temp_df = pd.read_excel(xls, sheet_name=xls.sheet_names[0])
-                if "Settings" in xls.sheet_names:
-                    settings_df = pd.read_excel(xls, sheet_name="Settings")
-                    try:
-                        settings_dict = json.loads(settings_df.iloc[0]["Config_JSON"])
-                        st.session_state.loaded_settings = settings_dict
-                        if "spec_table" in settings_dict:
-                            st.session_state.loaded_specs = pd.DataFrame(settings_dict["spec_table"])
-                        # ลบ state เดิมเพื่อให้โหลดค่าจากไฟล์ได้ทันที
-                        for k in list(st.session_state.keys()):
-                            if k.startswith("order_") or k == "nb_y_vars":
-                                del st.session_state[k]
-                    except Exception:
-                        st.warning("ไม่สามารถโหลดการตั้งค่าจากไฟล์ได้")
+    # แถบนำเข้าข้อมูล (กว้างเต็มจอ ปุ่มใหญ่)
+    with st.container(border=True):
+        u_col1, u_col2, u_col3 = st.columns([3.2, 1.1, 1], vertical_alignment="bottom")
+        with u_col1:
+            uploaded_file = st.file_uploader(
+                "📁 อัปโหลดไฟล์ Excel (.xlsx) หรือ CSV (รองรับไฟล์ที่เซฟ Setting ไว้แล้ว)",
+                type=["xlsx", "csv"],
+                key=f"uploader_{st.session_state.current_app}"
+            )
+        with u_col2:
+            if st.button("📥 โหลดข้อมูลเข้าตาราง", type="primary", use_container_width=True):
+                if uploaded_file is not None:
+                    if uploaded_file.name.endswith(".csv"):
+                        temp_df = pd.read_csv(uploaded_file)
                         st.session_state.loaded_settings = {}
+                    else:
+                        xls = pd.ExcelFile(uploaded_file)
+                        temp_df = pd.read_excel(xls, sheet_name=xls.sheet_names[0])
+                        if "Settings" in xls.sheet_names:
+                            settings_df = pd.read_excel(xls, sheet_name="Settings")
+                            try:
+                                settings_dict = json.loads(settings_df.iloc[0]["Config_JSON"])
+                                st.session_state.loaded_settings = settings_dict
+                                if "spec_table" in settings_dict:
+                                    st.session_state.loaded_specs = pd.DataFrame(settings_dict["spec_table"])
+                                for k in list(st.session_state.keys()):
+                                    if k.startswith("order_") or k == "nb_y_vars":
+                                        del st.session_state[k]
+                            except Exception:
+                                st.warning("ไม่สามารถโหลดการตั้งค่าจากไฟล์ได้")
+                                st.session_state.loaded_settings = {}
+                        else:
+                            st.session_state.loaded_settings = {}
+                    if "Row" in temp_df.columns:
+                        temp_df = temp_df.drop(columns=["Row"])
+                    temp_df.index = np.arange(1, len(temp_df) + 1)
+                    temp_df.index.name = "Row"
+                    st.session_state.df = temp_df
+                    st.session_state.editor_ver += 1
+                    st.rerun()
                 else:
-                    st.session_state.loaded_settings = {}
-            if "Row" in temp_df.columns:
-                temp_df = temp_df.drop(columns=["Row"])
-            temp_df.index = np.arange(1, len(temp_df) + 1)
-            temp_df.index.name = "Row"
-            st.session_state.df = temp_df
-            st.session_state.editor_ver += 1
-            st.rerun()
+                    st.warning("กรุณาเลือกไฟล์ก่อนกดโหลด")
+        with u_col3:
+            if st.button("🧹 ล้างตาราง", use_container_width=True):
+                empty_df = pd.DataFrame({"B1_0.3282 ± 0.0015": [np.nan]*10, "Cav": [1]*10, "Month": [""]*10, "INV": [""]*10})
+                empty_df.index = np.arange(1, len(empty_df) + 1)
+                empty_df.index.name = "Row"
+                st.session_state.df = empty_df
+                st.session_state.loaded_settings = {}
+                if "loaded_specs" in st.session_state:
+                    del st.session_state.loaded_specs
+                st.session_state.editor_ver += 1
+                st.rerun()
 
-with btn_col2:
-    if st.button("🧹 ล้างตาราง", use_container_width=True):
-        empty_df = pd.DataFrame({"B1_0.3282 ± 0.0015": [np.nan]*10, "Cav": [1]*10, "Month": [""]*10, "INV": [""]*10})
-        empty_df.index = np.arange(1, len(empty_df) + 1)
-        empty_df.index.name = "Row"
-        st.session_state.df = empty_df
-        st.session_state.loaded_settings = {}
-        if "loaded_specs" in st.session_state:
-            del st.session_state.loaded_specs
-        st.session_state.editor_ver += 1
-        st.rerun()
+    st.session_state.df.index = np.arange(1, len(st.session_state.df) + 1)
+    st.session_state.df.index.name = "Row"
 
-st.session_state.df.index = np.arange(1, len(st.session_state.df) + 1)
-st.session_state.df.index.name = "Row"
-ls = st.session_state.loaded_settings
-
-
-# ##############################################################################
-# แอพที่ 1: 🛠️ FA prepare
-# ##############################################################################
-if st.session_state.current_app == "FA":
-    st.title("🛠️ FA prepare")
-
-    with st.expander("📝 ตารางข้อมูล (คลิกแก้ตัวเลข / ก๊อปวางจาก Excel ได้ทันที)", expanded=True):
+    n_rows, n_cols = st.session_state.df.shape
+    with st.expander(f"📝 ดู / แก้ไขตารางข้อมูล ({n_rows} แถว × {n_cols} คอลัมน์) — คลิกเพื่อก๊อปวางจาก Excel หรือแก้ตัวเลข", expanded=False):
         _cfg = {"_index": st.column_config.NumberColumn("Row #", format="%d")}
         for _c in st.session_state.df.columns:
             if str(_c).strip().lower() not in NON_MEASUREMENT_NAMES and pd.api.types.is_numeric_dtype(st.session_state.df[_c]):
@@ -237,73 +286,77 @@ if st.session_state.current_app == "FA":
         edited_df.index = np.arange(1, len(edited_df) + 1)
         edited_df.index.name = "Row"
 
-    st.sidebar.divider()
-    st.sidebar.subheader("⚙️ 2. ตั้งค่าการวิเคราะห์")
+    return edited_df
 
-    view_mode = st.sidebar.radio(
-        "โหมดการแสดงผล:",
-        ["🔍 ดูทีละพอยต์", "📜 ดูทั้งหมดพร้อมกัน"],
-        horizontal=True
-    )
+
+ls = st.session_state.loaded_settings
+
+
+# ##############################################################################
+# แอพที่ 1: 🛠️ FA prepare
+# ##############################################################################
+if st.session_state.current_app == "FA":
+    edited_df = render_top_bar_and_data("🛠️ FA prepare", "📦 ไป Normal Boxplot", "NB")
 
     all_cols = edited_df.columns.tolist()
     num_cols = [c for c in all_cols if str(c).strip().lower() not in NON_MEASUREMENT_NAMES]
     if not num_cols:
         num_cols = all_cols
 
-    default_grp_idx = all_cols.index("Cavity") + 1 if "Cavity" in all_cols else (all_cols.index("Cav") + 1 if "Cav" in all_cols else 0)
-    group_col = st.sidebar.selectbox("แบ่งกลุ่มตาม (เช่น Cavity):", ["ไม่แยกกลุ่ม"] + all_cols, index=default_grp_idx)
+    # --- แผงตั้งค่าแนวนอน (กว้าง กดง่าย) ---
+    with st.container(border=True):
+        fa_tab1, fa_tab2, fa_tab3 = st.tabs([
+            "⚙️ 1. ตั้งค่าพอยต์ & Spec",
+            "🎨 2. ปรับแต่งสี & ขนาดกราฟ",
+            "💾 3. เซฟข้อมูล & ดาวน์โหลดรูป ZIP"
+        ])
 
-    cavity_filter = "ทั้งหมด (Combined)"
-    if group_col != "ไม่แยกกลุ่ม" and group_col in edited_df.columns:
-        unique_cavities = ["ทั้งหมด (Combined)"] + list(edited_df[group_col].dropna().unique())
-        cavity_filter = st.sidebar.selectbox("กรองเฉพาะกลุ่ม:", unique_cavities)
+        with fa_tab1:
+            r1_c1, r1_c2, r1_c3, r1_c4 = st.columns([1.4, 1.3, 1.3, 1])
+            with r1_c1:
+                view_mode = st.radio("รูปแบบการแสดงผล:", ["🔍 ดูทีละพอยต์", "📜 ดูทั้งหมดพร้อมกัน"], horizontal=True)
+            with r1_c2:
+                default_grp_idx = all_cols.index("Cavity") + 1 if "Cavity" in all_cols else (all_cols.index("Cav") + 1 if "Cav" in all_cols else 0)
+                group_col = st.selectbox("แบ่งกลุ่มตาม (เช่น Cavity):", ["ไม่แยกกลุ่ม"] + all_cols, index=default_grp_idx)
+            with r1_c3:
+                cavity_filter = "ทั้งหมด (Combined)"
+                if group_col != "ไม่แยกกลุ่ม" and group_col in edited_df.columns:
+                    unique_cavities = ["ทั้งหมด (Combined)"] + list(edited_df[group_col].dropna().unique())
+                    cavity_filter = st.selectbox("กรองเฉพาะกลุ่ม:", unique_cavities)
+                else:
+                    st.selectbox("กรองเฉพาะกลุ่ม:", ["ทั้งหมด (Combined)"], disabled=True)
+            with r1_c4:
+                subgroup_size = st.number_input("Subgroup size", min_value=1, value=ls.get("subgroup_size", 32), step=1)
 
-    if "ดูทีละพอยต์" in view_mode:
-        selected_col = st.sidebar.selectbox("เลือกพอยต์:", num_cols)
-        auto_lsl, auto_target, auto_usl = parse_spec_from_col(selected_col)
-        c1_sp, c2_sp, c3_sp = st.sidebar.columns(3)
-        lsl_input = c1_sp.number_input("LSL", value=auto_lsl, format="%.5f", step=0.0001)
-        target_input = c2_sp.number_input("Target", value=auto_target, format="%.5f", step=0.0001)
-        usl_input = c3_sp.number_input("USL", value=auto_usl, format="%.5f", step=0.0001)
-        cols_to_plot = [selected_col]
-    else:
-        cols_to_plot = st.sidebar.multiselect("เลือกพอยต์ที่จะแสดง:", num_cols, default=num_cols)
+            if "ดูทีละพอยต์" in view_mode:
+                r2_c1, r2_c2, r2_c3, r2_c4 = st.columns([2, 1, 1, 1])
+                with r2_c1:
+                    selected_col = st.selectbox("เลือกพอยต์ที่ต้องการวิเคราะห์:", num_cols)
+                auto_lsl, auto_target, auto_usl = parse_spec_from_col(selected_col)
+                with r2_c2:
+                    lsl_input = st.number_input("LSL", value=auto_lsl, format="%.5f", step=0.0001)
+                with r2_c3:
+                    target_input = st.number_input("Target", value=auto_target, format="%.5f", step=0.0001)
+                with r2_c4:
+                    usl_input = st.number_input("USL", value=auto_usl, format="%.5f", step=0.0001)
+                cols_to_plot = [selected_col]
+            else:
+                cols_to_plot = st.multiselect("เลือกพอยต์ที่จะแสดงทั้งหมด (ดึงค่า Spec จากชื่อคอลัมน์อัตโนมัติ):", num_cols, default=num_cols)
 
-    subgroup_size = st.sidebar.number_input("Subgroup size (Minitab)", min_value=1, value=ls.get("subgroup_size", 32), step=1)
+        with fa_tab2:
+            s_c1, s_c2, s_c3, s_c4, s_c5 = st.columns([1, 1, 1.5, 1.5, 1.5])
+            with s_c1:
+                box_fill_hex = st.color_picker("สีพื้น Boxplot", ls.get("fa_fill_hex", "#72A0E5"))
+            with s_c2:
+                box_line_hex = st.color_picker("สีเส้นขอบ", ls.get("fa_line_hex", "#333333"))
+            with s_c3:
+                box_width_val = st.slider("ความอ้วนของกล่อง", 0.15, 0.70, ls.get("fa_box_width", 0.35), 0.05)
+            with s_c4:
+                box_gap_val = st.slider("ระยะห่างระหว่างกล่อง", 0.3, 2.5, ls.get("fa_box_gap", 1.0), 0.1)
+            with s_c5:
+                chart_height = st.slider("ความสูงของกราฟ (px)", 380, 700, ls.get("fa_chart_h", 480), 20)
 
-    with st.sidebar.expander("🎨 ปรับแต่งสีและขนาดกราฟ"):
-        col_c1, col_c2 = st.columns(2)
-        with col_c1:
-            box_fill_hex = st.color_picker("สีพื้น Boxplot", ls.get("fa_fill_hex", "#72A0E5"))
-        with col_c2:
-            box_line_hex = st.color_picker("สีเส้นขอบ", ls.get("fa_line_hex", "#333333"))
-        box_width_val = st.slider("ความอ้วนของกล่อง", 0.15, 0.70, ls.get("fa_box_width", 0.35), 0.05)
-        box_gap_val = st.slider("ระยะห่างระหว่างกล่อง", 0.3, 2.5, ls.get("fa_box_gap", 1.0), 0.1)
-        chart_height = st.slider("ความสูงของกราฟ (px)", 380, 700, ls.get("fa_chart_h", 480), 20)
-
-    def to_excel_fa(df):
-        output = BytesIO()
-        with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
-            df.to_excel(writer, index=True, sheet_name='Adjusted_Data')
-            settings_json = json.dumps({
-                "subgroup_size": subgroup_size,
-                "fa_fill_hex": box_fill_hex,
-                "fa_line_hex": box_line_hex,
-                "fa_box_width": box_width_val,
-                "fa_box_gap": box_gap_val,
-                "fa_chart_h": chart_height
-            })
-            pd.DataFrame({"Config_JSON": [settings_json]}).to_excel(writer, index=False, sheet_name="Settings")
-        return output.getvalue()
-
-    st.sidebar.download_button(
-        label="💾 เซฟตาราง + ตั้งค่า (.xlsx)",
-        data=to_excel_fa(edited_df),
-        file_name="FA_prepare_data.xlsx",
-        use_container_width=True
-    )
-
+    # --- ฟังก์ชันคำนวณและวาดกราฟ FA prepare (เหมือนเดิม 100%) ---
     def get_filtered_data(df_in, col_name, grp_col, cav_val):
         temp_df = df_in[[col_name] + ([grp_col] if grp_col != "ไม่แยกกลุ่ม" else [])].copy()
         temp_df["Row_ID"] = temp_df.index
@@ -558,10 +611,98 @@ if st.session_state.current_app == "FA":
         )
         return fig, ad_stat, ad_pval, mean, std_overall, n
 
+    # --- แท็บเซฟไฟล์ & Export ZIP ของ FA prepare ---
+    def to_excel_fa(df):
+        output = BytesIO()
+        with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
+            df.to_excel(writer, index=True, sheet_name='Adjusted_Data')
+            settings_json = json.dumps({
+                "subgroup_size": subgroup_size,
+                "fa_fill_hex": box_fill_hex,
+                "fa_line_hex": box_line_hex,
+                "fa_box_width": box_width_val,
+                "fa_box_gap": box_gap_val,
+                "fa_chart_h": chart_height
+            })
+            pd.DataFrame({"Config_JSON": [settings_json]}).to_excel(writer, index=False, sheet_name="Settings")
+        return output.getvalue()
+
+    with fa_tab3:
+        ex_c1, ex_c2 = st.columns([1.2, 2.3], gap="large")
+        with ex_c1:
+            st.markdown("##### 💾 บันทึกไฟล์ข้อมูล")
+            st.download_button(
+                label="💾 เซฟตาราง + การตั้งค่า (.xlsx)",
+                data=to_excel_fa(edited_df),
+                file_name="FA_prepare_data.xlsx",
+                use_container_width=True
+            )
+        with ex_c2:
+            st.markdown("##### 🖼️ ดาวน์โหลดรูปกราฟทั้งหมดเป็น ZIP")
+            EXPORT_TYPES = ["Boxplot", "Process Capability", "Probability Plot"]
+            z1, z2 = st.columns(2)
+            with z1:
+                export_cols = st.multiselect("พอยต์ที่จะ export:", num_cols, default=num_cols)
+            with z2:
+                export_types = st.multiselect("ชนิดกราฟ:", EXPORT_TYPES, default=EXPORT_TYPES)
+            zw1, zw2, zbtn = st.columns([1, 1, 1.5], vertical_alignment="bottom")
+            with zw1:
+                export_w = st.number_input("กว้าง (px)", min_value=300, max_value=1600, value=600, step=50, key="fa_w")
+            with zw2:
+                export_h = st.number_input("สูง (px)", min_value=300, max_value=1200, value=480, step=20, key="fa_h")
+            with zbtn:
+                if st.button("🖼️ สร้างไฟล์ ZIP", type="primary", use_container_width=True):
+                    if not export_cols or not export_types:
+                        st.warning("เลือกพอยต์และชนิดกราฟอย่างน้อยอย่างละ 1")
+                    else:
+                        try:
+                            with st.spinner(f"กำลังสร้างรูป {len(export_cols)} พอยต์..."):
+                                cav_tag = "" if cavity_filter == "ทั้งหมด (Combined)" else f"_Cavity{cavity_filter}"
+                                files = {t: [] for t in export_types}
+                                for i, col_name in enumerate(export_cols, 1):
+                                    if "ดูทีละพอยต์" in view_mode and col_name == selected_col:
+                                        c_lsl, c_target, c_usl = lsl_input, target_input, usl_input
+                                    else:
+                                        c_lsl, c_target, c_usl = parse_spec_from_col(col_name)
+
+                                    safe = re.sub(r"[^0-9A-Za-z._-]+", "_", str(col_name)).strip("_")
+                                    base = f"{i:02d}_{safe}{cav_tag}"
+                                    if "Boxplot" in export_types:
+                                        f = create_boxplot(edited_df, col_name, group_col, c_lsl, c_target, c_usl)
+                                        files["Boxplot"].append((f"{base}_boxplot.png", f.to_image(format="png", width=int(export_w), height=int(export_h), scale=2)))
+                                    if "Process Capability" in export_types:
+                                        f, _m = create_capability(edited_df, col_name, group_col, cavity_filter, c_lsl, c_target, c_usl, subgroup_size)
+                                        if f is not None:
+                                            files["Process Capability"].append((f"{base}_capability.png", f.to_image(format="png", width=1000, height=720, scale=2)))
+                                    if "Probability Plot" in export_types:
+                                        f = create_prob_plot(edited_df, col_name, group_col, cavity_filter)[0]
+                                        if f is not None:
+                                            files["Probability Plot"].append((f"{base}_probplot.png", f.to_image(format="png", width=int(export_w), height=int(export_h), scale=2)))
+
+                                buf = BytesIO()
+                                with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+                                    if len(export_types) > 1:
+                                        export_file_names = {"Boxplot": "boxplot", "Process Capability": "process_capability", "Probability Plot": "probability_plot"}
+                                        for t, items in files.items():
+                                            for name, b in items:
+                                                zf.writestr(f"{export_file_names[t]}/{name}", b)
+                                    else:
+                                        for t, items in files.items():
+                                            for name, b in items:
+                                                zf.writestr(name, b)
+                                st.session_state.fa_export_zip = buf.getvalue()
+                        except Exception as e:
+                            st.session_state.pop("fa_export_zip", None)
+                            st.error(f"สร้างรูปไม่สำเร็จ: {e}")
+
+            if "fa_export_zip" in st.session_state:
+                st.download_button("⬇️ ดาวน์โหลดกราฟ (.zip)", data=st.session_state.fa_export_zip, file_name="fa_charts.zip", mime="application/zip", use_container_width=True)
+
+    # --- พื้นที่แสดงผลกราฟ FA prepare ---
     tab1, tab2, tab3 = st.tabs(["📦 1. Boxplot", "📈 2. Process Capability", "🎯 3. Probability Plot"])
     with tab1:
         if "ดูทีละพอยต์" in view_mode:
-            c_left, c_center, c_right = st.columns([1, 2.2, 1])
+            c_left, c_center, c_right = st.columns([0.8, 2.6, 0.8])
             with c_center:
                 st.plotly_chart(create_boxplot(edited_df, selected_col, group_col, lsl_input, target_input, usl_input), use_container_width=True)
         else:
@@ -582,14 +723,12 @@ if st.session_state.current_app == "FA":
                     st.dataframe(_w_df.set_index("วิธีประมาณ σ"), use_container_width=True)
                     st.dataframe(_cpm_df.set_index("สูตร Cpm"), use_container_width=True)
         else:
-            grid_cols = st.columns(1)
             for idx, col_name in enumerate(cols_to_plot):
                 c_lsl, c_target, c_usl = parse_spec_from_col(col_name)
                 fig_c, m = create_capability(edited_df, col_name, group_col, cavity_filter, c_lsl, c_target, c_usl, subgroup_size)
                 if m:
-                    with grid_cols[0]:
-                        st.plotly_chart(fig_c, use_container_width=True)
-                        st.divider()
+                    st.plotly_chart(fig_c, use_container_width=True)
+                    st.divider()
     with tab3:
         if "ดูทีละพอยต์" in view_mode:
             fig_p, ad_stat, ad_pval, mean, std, n = create_prob_plot(edited_df, selected_col, group_col, cavity_filter)
@@ -644,197 +783,213 @@ if st.session_state.current_app == "FA":
                     with grid_cols[idx % 2]:
                         st.plotly_chart(fig_p, use_container_width=True)
 
-    # --- ส่วน Export ZIP ของ FA prepare ---
-    with st.sidebar.expander("🖼️ ดาวน์โหลดรูปภาพ (Export ZIP)", expanded=True):
-        EXPORT_TYPES = ["Boxplot", "Process Capability", "Probability Plot"]
-        export_cols = st.multiselect("พอยต์ที่จะ export:", num_cols, default=num_cols)
-        export_types = st.multiselect("ชนิดกราฟ:", EXPORT_TYPES, default=EXPORT_TYPES)
-        ec1, ec2 = st.columns(2)
-        with ec1:
-            export_w = st.number_input("กว้าง (px)", min_value=300, max_value=1600, value=600, step=50, key="fa_w")
-        with ec2:
-            export_h = st.number_input("สูง (px)", min_value=300, max_value=1200, value=480, step=20, key="fa_h")
-
-        if st.button("🖼️ สร้างไฟล์ ZIP", use_container_width=True):
-            if not export_cols or not export_types:
-                st.warning("เลือกพอยต์และชนิดกราฟอย่างน้อยอย่างละ 1")
-            else:
-                try:
-                    with st.spinner(f"กำลังสร้างรูป {len(export_cols)} พอยต์..."):
-                        cav_tag = "" if cavity_filter == "ทั้งหมด (Combined)" else f"_Cavity{cavity_filter}"
-                        files = {t: [] for t in export_types}
-                        for i, col_name in enumerate(export_cols, 1):
-                            if "ดูทีละพอยต์" in view_mode and col_name == selected_col:
-                                c_lsl, c_target, c_usl = lsl_input, target_input, usl_input
-                            else:
-                                c_lsl, c_target, c_usl = parse_spec_from_col(col_name)
-
-                            safe = re.sub(r"[^0-9A-Za-z._-]+", "_", str(col_name)).strip("_")
-                            base = f"{i:02d}_{safe}{cav_tag}"
-                            if "Boxplot" in export_types:
-                                f = create_boxplot(edited_df, col_name, group_col, c_lsl, c_target, c_usl)
-                                files["Boxplot"].append((f"{base}_boxplot.png", f.to_image(format="png", width=int(export_w), height=int(export_h), scale=2)))
-                            if "Process Capability" in export_types:
-                                f, _m = create_capability(edited_df, col_name, group_col, cavity_filter, c_lsl, c_target, c_usl, subgroup_size)
-                                if f is not None:
-                                    files["Process Capability"].append((f"{base}_capability.png", f.to_image(format="png", width=1000, height=720, scale=2)))
-                            if "Probability Plot" in export_types:
-                                f = create_prob_plot(edited_df, col_name, group_col, cavity_filter)[0]
-                                if f is not None:
-                                    files["Probability Plot"].append((f"{base}_probplot.png", f.to_image(format="png", width=int(export_w), height=int(export_h), scale=2)))
-
-                        buf = BytesIO()
-                        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-                            if len(export_types) > 1:
-                                export_file_names = {"Boxplot": "boxplot", "Process Capability": "process_capability", "Probability Plot": "probability_plot"}
-                                for t, items in files.items():
-                                    for name, b in items:
-                                        zf.writestr(f"{export_file_names[t]}/{name}", b)
-                            else:
-                                for t, items in files.items():
-                                    for name, b in items:
-                                        zf.writestr(name, b)
-                        st.session_state.fa_export_zip = buf.getvalue()
-                except Exception as e:
-                    st.session_state.pop("fa_export_zip", None)
-                    st.error(f"สร้างรูปไม่สำเร็จ: {e}")
-
-        if "fa_export_zip" in st.session_state:
-            st.download_button("⬇️ ดาวน์โหลดกราฟ (.zip)", data=st.session_state.fa_export_zip, file_name="fa_charts.zip", mime="application/zip", use_container_width=True)
-
 
 # ##############################################################################
-# แอพที่ 2: 📦 Normal Boxplot (Minitab Authentic Layout + Inner Spec ± Deviation)
+# แอพที่ 2: 📦 Normal Boxplot (Minitab Authentic Layout + Wide User-Friendly UI)
 # ##############################################################################
 elif st.session_state.current_app == "NB":
-    st.title("📦 Normal Boxplot")
-
-    with st.expander("📝 ตารางข้อมูล (คลิกแก้ตัวเลข / ก๊อปวางจาก Excel ได้ทันที)", expanded=True):
-        _cfg = {"_index": st.column_config.NumberColumn("Row #", format="%d")}
-        for _c in st.session_state.df.columns:
-            if str(_c).strip().lower() not in NON_MEASUREMENT_NAMES and pd.api.types.is_numeric_dtype(st.session_state.df[_c]):
-                _cfg[_c] = st.column_config.NumberColumn(format="%.5f", step=0.00001)
-        edited_df = st.data_editor(
-            st.session_state.df,
-            num_rows="dynamic",
-            use_container_width=True,
-            hide_index=False,
-            column_config=_cfg,
-            key=f"data_editor_{st.session_state.editor_ver}"
-        )
-        edited_df.index = np.arange(1, len(edited_df) + 1)
-        edited_df.index.name = "Row"
+    edited_df = render_top_bar_and_data("📦 Normal Boxplot", "🛠️ ไป FA prepare", "FA")
 
     all_cols = edited_df.columns.tolist()
     default_y_cols = [c for c in all_cols if str(c).strip().lower() not in NON_MEASUREMENT_NAMES]
     if not default_y_cols:
         default_y_cols = all_cols
 
-    # --- Sidebar ขั้นตอนที่ 2: เลือกพอยต์และกลุ่ม ---
-    st.sidebar.divider()
-    st.sidebar.subheader("📊 2. เลือกพอยต์ & การจัดกลุ่ม")
+    # --- แผงตั้งค่าแนวนอน (กว้าง กดง่าย แยกหมวดชัดเจน) ---
+    with st.container(border=True):
+        nb_tab1, nb_tab2, nb_tab3, nb_tab4, nb_tab5 = st.tabs([
+            "📊 1. พอยต์ & กลุ่ม",
+            "🔢 2. เรียงลำดับ Box",
+            "📏 3. เส้น Spec & Inner (±)",
+            "🎨 4. สี / ขนาด & กรองแถว",
+            "💾 5. เซฟไฟล์ & โหลดรูป ZIP"
+        ])
 
-    plot_scope = st.sidebar.radio(
-        "จำนวนพอยต์ที่ต้องการพล็อต:",
-        ["📊 หลายพอยต์ (B1, B2, B3...)", "🎯 พอยต์เดียว"],
-        index=ls.get("plot_scope_idx", 0),
-        horizontal=True
-    )
+        # --- แท็บ 1: เลือกพอยต์ & กลุ่ม ---
+        with nb_tab1:
+            t1_r1_c1, t1_r1_c2, t1_r1_c3 = st.columns([1.6, 1.8, 1.2], vertical_alignment="center")
+            with t1_r1_c1:
+                plot_scope = st.radio(
+                    "จำนวนพอยต์ที่ต้องการพล็อต:",
+                    ["📊 หลายพอยต์ (B1, B2...)", "🎯 พอยต์เดียว"],
+                    index=ls.get("plot_scope_idx", 0),
+                    horizontal=True
+                )
+            with t1_r1_c2:
+                multi_y_display = st.radio(
+                    "รูปแบบการจัดวางเมื่อมีหลายพอยต์:",
+                    ["📄 แยกกราฟคนละใบ", "📊 รวมในกราฟเดียวกัน"],
+                    index=ls.get("multi_y_display_idx", 0),
+                    horizontal=True
+                )
+            with t1_r1_c3:
+                panel_cols_count = st.radio(
+                    "จำนวนคอลัมน์กราฟ:",
+                    [1, 2],
+                    index=ls.get("panel_cols_count_idx", 1),
+                    horizontal=True
+                )
 
-    if "พอยต์เดียว" in plot_scope:
-        y_var = st.sidebar.selectbox("เลือกพอยต์ (Y):", default_y_cols)
-        y_vars = [y_var] if y_var else []
-    else:
-        saved_y_vars = ls.get("nb_y_vars", default_y_cols)
-        if "nb_y_vars" not in st.session_state or not set(st.session_state.nb_y_vars).issubset(set(all_cols)):
-            st.session_state.nb_y_vars = [y for y in saved_y_vars if y in all_cols] if saved_y_vars else default_y_cols
-        b_all, b_clr = st.sidebar.columns(2)
-        if b_all.button("✅ เลือกทุกพอยต์", use_container_width=True):
-            st.session_state.nb_y_vars = default_y_cols
-        if b_clr.button("🧹 ล้างพอยต์", use_container_width=True):
-            st.session_state.nb_y_vars = default_y_cols[:1]
-        y_vars = st.sidebar.multiselect("เลือกพอยต์ (Y):", all_cols, key="nb_y_vars")
+            t1_r2_c1, t1_r2_c2 = st.columns([1.6, 1.4], gap="large")
+            with t1_r2_c1:
+                if "พอยต์เดียว" in plot_scope:
+                    y_var = st.selectbox("เลือกพอยต์ (Graph Variable Y):", default_y_cols)
+                    y_vars = [y_var] if y_var else []
+                else:
+                    saved_y_vars = ls.get("nb_y_vars", default_y_cols)
+                    if "nb_y_vars" not in st.session_state or not set(st.session_state.nb_y_vars).issubset(set(all_cols)):
+                        st.session_state.nb_y_vars = [y for y in saved_y_vars if y in all_cols] if saved_y_vars else default_y_cols
+                    yb1, yb2 = st.columns(2)
+                    if yb1.button("✅ เลือกทุกพอยต์", use_container_width=True):
+                        st.session_state.nb_y_vars = default_y_cols
+                    if yb2.button("🧹 ล้างเหลือ 1 พอยต์", use_container_width=True):
+                        st.session_state.nb_y_vars = default_y_cols[:1]
+                    y_vars = st.multiselect("เลือกพอยต์ (Graph Variables Y):", all_cols, key="nb_y_vars")
 
-    cat_candidates = [c for c in all_cols if c not in y_vars] + [c for c in y_vars]
-    default_grps = ls.get("group_vars", [c for c in all_cols if str(c).strip().lower() in {"cav", "cavity", "month", "date", "con", "condition", "mold", "inv"} and c not in y_vars])
-    group_vars = st.sidebar.multiselect(
-        "แบ่งกลุ่มตาม (เรียงชั้นนอกสุด -> ในสุด):",
-        cat_candidates,
-        default=[g for g in default_grps if g in cat_candidates][:4],
-        max_selections=4,
-        help="ตัวแรกจะอยู่ชั้นล่างสุด (นอกสุด) ตัวสุดท้ายจะอยู่ติดแกน X (ในสุด) หากไม่เลือกจะเป็น Simple Boxplot"
-    )
+            with t1_r2_c2:
+                cat_candidates = [c for c in all_cols if c not in y_vars] + [c for c in y_vars]
+                default_grps = ls.get("group_vars", [c for c in all_cols if str(c).strip().lower() in {"cav", "cavity", "month", "date", "con", "condition", "mold", "inv"} and c not in y_vars])
+                group_vars = st.multiselect(
+                    "แบ่งกลุ่มตาม (เรียงชั้นนอกสุด -> ในสุด สูงสุด 4 ชั้น):",
+                    cat_candidates,
+                    default=[g for g in default_grps if g in cat_candidates][:4],
+                    max_selections=4,
+                    help="ตัวแรกจะอยู่ชั้นล่างสุด (นอกสุด) ตัวสุดท้ายอยู่ติดแกน X (ในสุด) หากไม่เลือกจะเป็น Simple Boxplot"
+                )
+                saved_split = ls.get("split_by_col", "ไม่แยกเพิ่ม")
+                split_by_col = st.selectbox(
+                    "แยกกราฟเพิ่มตามคอลัมน์อื่น (By variable):",
+                    ["ไม่แยกเพิ่ม"] + all_cols,
+                    index=(["ไม่แยกเพิ่ม"] + all_cols).index(saved_split) if saved_split in (["ไม่แยกเพิ่ม"] + all_cols) else 0
+                )
 
-    # --- Sidebar ขั้นตอนที่ 3: จัดลำดับ Box บนแกน X ---
-    custom_orders = {}
-    if group_vars:
-        with st.sidebar.expander("🔢 3. จัดลำดับ Box บนแกน X", expanded=True):
-            st.caption("คลิกลบแล้วเลือกใส่ใหม่ตามลำดับซ้ายไปขวาที่ต้องการ")
-            saved_orders = ls.get("custom_orders", {})
-            for gv in group_vars:
-                raw_unique = [str(v) for v in edited_df[gv].dropna().unique() if str(v).strip() != ""]
-                auto_sorted = smart_sort_list(raw_unique)
-                def_val = saved_orders.get(gv, auto_sorted)
-                def_val = [v for v in def_val if v in auto_sorted]
-                if not def_val:
-                    def_val = auto_sorted
-                sel_order = st.multiselect(f"ลำดับ `{gv}`:", options=auto_sorted, default=def_val, key=f"order_{gv}_{st.session_state.editor_ver}")
-                custom_orders[gv] = sel_order if sel_order else auto_sorted
+        # --- แท็บ 2: เรียงลำดับ Box บนแกน X ---
+        custom_orders = {}
+        with nb_tab2:
+            if not group_vars:
+                st.info("ยังไม่ได้เลือกคอลัมน์แบ่งกลุ่มในแท็บ '1. พอยต์ & กลุ่ม'")
+            else:
+                st.caption("💡 คลิกลบแล้วเลือกใส่ใหม่ตามลำดับซ้ายไปขวาที่ต้องการ (ระบบเรียงเดือน Jan–Dec และตัวเลขให้อัตโนมัติ)")
+                saved_orders = ls.get("custom_orders", {})
+                ord_cols = st.columns(min(len(group_vars), 2))
+                for idx_g, gv in enumerate(group_vars):
+                    raw_unique = [str(v) for v in edited_df[gv].dropna().unique() if str(v).strip() != ""]
+                    auto_sorted = smart_sort_list(raw_unique)
+                    def_val = saved_orders.get(gv, auto_sorted)
+                    def_val = [v for v in def_val if v in auto_sorted]
+                    if not def_val:
+                        def_val = auto_sorted
+                    with ord_cols[idx_g % len(ord_cols)]:
+                        sel_order = st.multiselect(f"ลำดับของ `{gv}` (ซ้าย -> ขวา):", options=auto_sorted, default=def_val, key=f"order_{gv}_{st.session_state.editor_ver}")
+                        custom_orders[gv] = sel_order if sel_order else auto_sorted
 
-    # --- Sidebar ขั้นตอนที่ 4: ตั้งค่าเส้น Spec & Inner Spec (± จาก Nominal) ---
-    with st.sidebar.expander("📏 4. ตั้งค่าเส้น Spec & Inner (±)", expanded=True):
-        show_spec_nb = st.checkbox("แสดงเส้น Spec บนกราฟ", value=ls.get("show_spec_nb", True))
-        use_inner_spec = st.checkbox("เปิดใช้เส้น Inner Spec (± จาก Nominal)", value=ls.get("use_inner_spec", True))
-        global_inner_dev = st.number_input(
-            "Inner Spec เบี่ยงจาก Nominal (±):",
-            min_value=0.0,
-            value=float(ls.get("global_inner_dev", 0.0010)),
-            format="%.5f",
-            step=0.0001,
-            help="ระบบจะสร้างเส้น USL Inner = Nominal + ค่านี้ และ LSL Inner = Nominal - ค่านี้ ให้ทุกกราฟอัตโนมัติ"
-        )
-        if st.button("🔄 นำค่า ± Inner นี้ไปใช้กับทุกพอยต์", use_container_width=True):
+        # --- แท็บ 3: เส้น Spec & Inner (± จาก Nominal) ---
+        with nb_tab3:
+            sp_c1, sp_c2, sp_c3, sp_c4 = st.columns([1.2, 1.5, 1.5, 1.5], vertical_alignment="bottom")
+            with sp_c1:
+                show_spec_nb = st.checkbox("แสดงเส้น Spec บนกราฟ", value=ls.get("show_spec_nb", True))
+            with sp_c2:
+                use_inner_spec = st.checkbox("เปิดใช้เส้น Inner Spec (±)", value=ls.get("use_inner_spec", True))
+            with sp_c3:
+                global_inner_dev = st.number_input(
+                    "Inner Spec เบี่ยงจาก Nominal (±):",
+                    min_value=0.0,
+                    value=float(ls.get("global_inner_dev", 0.0010)),
+                    format="%.5f",
+                    step=0.0001
+                )
+            with sp_c4:
+                if st.button("🔄 ใช้ค่า ± Inner นี้กับทุกพอยต์", use_container_width=True):
+                    if "loaded_specs" in st.session_state and not st.session_state.loaded_specs.empty:
+                        st.session_state.loaded_specs["Inner ± (จาก Nominal)"] = float(global_inner_dev)
+                    st.session_state.editor_ver += 1
+                    st.rerun()
+
+            spec_records = []
             if "loaded_specs" in st.session_state and not st.session_state.loaded_specs.empty:
-                st.session_state.loaded_specs["Inner ± (จาก Nominal)"] = float(global_inner_dev)
-            st.session_state.editor_ver += 1
-            st.rerun()
+                spec_df_base = st.session_state.loaded_specs
+            else:
+                spec_df_base = pd.DataFrame()
 
-    # --- Sidebar ขั้นตอนที่ 5: รูปแบบการแสดงผลและสี ---
-    with st.sidebar.expander("🎨 5. รูปแบบกราฟ & สี (Layout & Style)", expanded=False):
-        if len(y_vars) > 1:
-            multi_y_display = st.radio(
-                "เมื่อเลือกหลายพอยต์:",
-                ["📄 แยกเป็นกราฟคนละใบ (B1, B2...)", "📊 รวมไว้ในกราฟใบเดียวกัน"],
-                index=ls.get("multi_y_display_idx", 0)
+            for y in y_vars:
+                l, t, u = parse_spec_from_col(y)
+                default_row = {
+                    "Point": y,
+                    "Nominal (Target)": t,
+                    "Inner ± (จาก Nominal)": float(global_inner_dev) if use_inner_spec else 0.0,
+                    "USL Outer (แดง)": u,
+                    "LSL Outer (แดง)": l
+                }
+                if not spec_df_base.empty and "Point" in spec_df_base.columns and y in spec_df_base["Point"].values:
+                    m_row = spec_df_base[spec_df_base["Point"] == y].iloc[0].to_dict()
+                    nom_v = m_row.get("Nominal (Target)", m_row.get("Target (เขียว)", t))
+                    if pd.isna(nom_v):
+                        nom_v = t
+                    inner_dev_v = m_row.get("Inner ± (จาก Nominal)", None)
+                    if inner_dev_v is None or pd.isna(inner_dev_v):
+                        old_u_in = m_row.get("USL Inner (แดง)", None)
+                        if old_u_in is not None and pd.notna(old_u_in):
+                            inner_dev_v = round(abs(float(old_u_in) - float(nom_v)), 6)
+                        else:
+                            inner_dev_v = float(global_inner_dev) if use_inner_spec else 0.0
+                    spec_records.append({
+                        "Point": y,
+                        "Nominal (Target)": float(nom_v),
+                        "Inner ± (จาก Nominal)": float(inner_dev_v),
+                        "USL Outer (แดง)": m_row.get("USL Outer (แดง)", u),
+                        "LSL Outer (แดง)": m_row.get("LSL Outer (แดง)", l)
+                    })
+                else:
+                    spec_records.append(default_row)
+
+            edited_specs = st.data_editor(
+                pd.DataFrame(spec_records),
+                hide_index=True,
+                use_container_width=True,
+                column_config={
+                    "Point": st.column_config.TextColumn("พอยต์ (Graph Variable)", disabled=True),
+                    "Nominal (Target)": st.column_config.NumberColumn("Nominal / Target (เขียว)", format="%.5f", step=0.0001),
+                    "Inner ± (จาก Nominal)": st.column_config.NumberColumn("Inner ± (เบี่ยงจาก Nominal)", format="%.5f", step=0.0001),
+                    "USL Outer (แดง)": st.column_config.NumberColumn("USL Outer (แดง)", format="%.5f", step=0.0001),
+                    "LSL Outer (แดง)": st.column_config.NumberColumn("LSL Outer (แดง)", format="%.5f", step=0.0001),
+                },
+                key=f"spec_editor_{len(y_vars)}_{st.session_state.editor_ver}"
             )
-        else:
-            multi_y_display = "📄 แยกเป็นกราฟคนละใบ (B1, B2...)"
+            st.session_state.loaded_specs = edited_specs
 
-        panel_cols_count = st.radio("จำนวนคอลัมน์เรียงกราฟ:", [1, 2], index=ls.get("panel_cols_count_idx", 1 if len(y_vars) > 1 else 0), horizontal=True)
-        saved_split = ls.get("split_by_col", "ไม่แยกเพิ่ม")
-        split_by_col = st.selectbox("แยกกราฟเพิ่มตามคอลัมน์:", ["ไม่แยกเพิ่ม"] + all_cols, index=(["ไม่แยกเพิ่ม"] + all_cols).index(saved_split) if saved_split in (["ไม่แยกเพิ่ม"] + all_cols) else 0)
+        # --- แท็บ 4: สี / ขนาด & กรองแถว ---
+        with nb_tab4:
+            st1, st2, st3, st4 = st.columns([0.8, 0.8, 1.6, 1.8])
+            with st1:
+                nb_fill_hex = st.color_picker("สีกล่อง", ls.get("nb_fill_hex", "#3DB7E4"), key="nb_fill2")
+            with st2:
+                nb_line_hex = st.color_picker("สีเส้นขอบ", ls.get("nb_line_hex", "#4A5568"), key="nb_line2")
+            with st3:
+                saved_color_col = ls.get("color_by_col", "สีเดียวกันทั้งหมด")
+                color_by_col = st.selectbox("แยกสีกล่องตามกลุ่ม (Legend):", ["สีเดียวกันทั้งหมด"] + group_vars, index=(["สีเดียวกันทั้งหมด"] + group_vars).index(saved_color_col) if saved_color_col in (["สีเดียวกันทั้งหมด"] + group_vars) else 0)
+            with st4:
+                show_mean_symbol = st.checkbox("แสดงจุดค่าเฉลี่ย (Mean ⊕)", value=ls.get("show_mean_symbol", False))
+                show_mean_line = st.checkbox("ลากเส้นเชื่อมจุดค่าเฉลี่ย", value=ls.get("show_mean_line", False))
+                show_ind_points = st.checkbox("แสดงจุดข้อมูลทั้งหมด (Individual Points)", value=ls.get("show_ind_points", False))
 
-        c_col1, c_col2 = st.columns(2)
-        with c_col1:
-            nb_fill_hex = st.color_picker("สีกล่อง", ls.get("nb_fill_hex", "#3DB7E4"), key="nb_fill2")
-        with c_col2:
-            nb_line_hex = st.color_picker("สีเส้นขอบ", ls.get("nb_line_hex", "#4A5568"), key="nb_line2")
+            sl1, sl2, sl3 = st.columns(3)
+            with sl1:
+                cluster_gap = st.slider("ระยะห่างระหว่างกลุ่มเดือน", 0.0, 1.2, ls.get("cluster_gap", 0.45), 0.05)
+            with sl2:
+                nb_box_width = st.slider("ความอ้วนของกล่อง", 0.15, 0.85, ls.get("nb_box_width", 0.52), 0.05, key="nb_bw2")
+            with sl3:
+                nb_chart_h = st.slider("ความสูงของกราฟ (px)", 380, 850, ls.get("nb_chart_h", 520), 20, key="nb_ch2")
 
-        saved_color_col = ls.get("color_by_col", "สีเดียวกันทั้งหมด")
-        color_by_col = st.selectbox("แยกสีกล่องตามกลุ่ม (Legend):", ["สีเดียวกันทั้งหมด"] + group_vars, index=(["สีเดียวกันทั้งหมด"] + group_vars).index(saved_color_col) if saved_color_col in (["สีเดียวกันทั้งหมด"] + group_vars) else 0)
-        show_mean_symbol = st.checkbox("แสดงจุดค่าเฉลี่ย (Mean ⊕)", value=ls.get("show_mean_symbol", False))
-        show_mean_line = st.checkbox("ลากเส้นเชื่อมจุดค่าเฉลี่ย", value=ls.get("show_mean_line", False))
-        show_ind_points = st.checkbox("แสดงจุดข้อมูลทั้งหมด", value=ls.get("show_ind_points", False))
-        cluster_gap = st.slider("ระยะห่างระหว่างกลุ่มเดือน", 0.0, 1.2, ls.get("cluster_gap", 0.45), 0.05)
-        nb_box_width = st.slider("ความอ้วนของกล่อง", 0.15, 0.85, ls.get("nb_box_width", 0.52), 0.05, key="nb_bw2")
-        nb_chart_h = st.slider("ความสูงของกราฟ (px)", 380, 850, ls.get("nb_chart_h", 520), 20, key="nb_ch2")
+            fl1, fl2 = st.columns([1.5, 1.5])
+            with fl1:
+                max_r = max(1, len(edited_df))
+                saved_range = ls.get("row_range", [1, max_r])
+                saved_range[1] = min(saved_range[1], max_r)
+                row_range = st.slider("เลือกช่วงแถวข้อมูล (Row #):", 1, max_r, tuple(saved_range))
+            with fl2:
+                exclude_rows_str = st.text_input("ยกเว้นแถวที่ระบุ (เช่น 2, 5, 8-12):", value=ls.get("exclude_rows_str", ""))
 
-        max_r = max(1, len(edited_df))
-        saved_range = ls.get("row_range", [1, max_r])
-        saved_range[1] = min(saved_range[1], max_r)
-        row_range = st.slider("เลือกช่วงแถวข้อมูล (Row #):", 1, max_r, tuple(saved_range))
-        exclude_rows_str = st.text_input("ยกเว้นแถวที่ระบุ (เช่น 2, 5, 8-12):", value=ls.get("exclude_rows_str", ""))
-
+    # --- กรองข้อมูลตามช่วงแถวและ Custom Order ---
     def parse_excluded_rows(text_str):
         ex = set()
         for part in str(text_str).split(","):
@@ -866,106 +1021,8 @@ elif st.session_state.current_app == "NB":
 
     PALETTE = ["#3DB7E4", "#72A0E5", "#F4A261", "#2A9D8F", "#E76F51", "#9B5DE5", "#E9C46A", "#00BBF9"]
 
-    # --- ตารางปรับค่า Spec และ Inner ± รายพอยต์ ---
-    with st.expander("📏 ตารางตรวจสอบ/ปรับค่า Spec และ Inner (± จาก Nominal) รายกราฟ", expanded=False):
-        st.caption("ระบบดึง Nominal (Target) และ USL/LSL จากชื่อหัวตารางให้อัตโนมัติ ส่วนช่อง **`Inner ± (จาก Nominal)`** เพียงใส่ค่าเบี่ยงเบน (เช่น `0.0010`) ระบบจะคำนวณเส้น `USL Inner` และ `LSL Inner` ให้เองทันที (หากพอยต์ไหนไม่ต้องการเส้น Inner ให้ใส่ `0` หรือลบว่าง)")
-
-        spec_records = []
-        if "loaded_specs" in st.session_state and not st.session_state.loaded_specs.empty:
-            spec_df_base = st.session_state.loaded_specs
-        else:
-            spec_df_base = pd.DataFrame()
-
-        for y in y_vars:
-            l, t, u = parse_spec_from_col(y)
-            default_row = {
-                "Point": y,
-                "Nominal (Target)": t,
-                "Inner ± (จาก Nominal)": float(global_inner_dev) if use_inner_spec else 0.0,
-                "USL Outer (แดง)": u,
-                "LSL Outer (แดง)": l
-            }
-            if not spec_df_base.empty and "Point" in spec_df_base.columns and y in spec_df_base["Point"].values:
-                m_row = spec_df_base[spec_df_base["Point"] == y].iloc[0].to_dict()
-                # รองรับไฟล์เก่าและไฟล์ใหม่
-                nom_v = m_row.get("Nominal (Target)", m_row.get("Target (เขียว)", t))
-                if pd.isna(nom_v):
-                    nom_v = t
-                inner_dev_v = m_row.get("Inner ± (จาก Nominal)", None)
-                if inner_dev_v is None or pd.isna(inner_dev_v):
-                    # กรณีโหลดจากไฟล์รุ่นเก่าที่เก็บเป็น USL Inner
-                    old_u_in = m_row.get("USL Inner (แดง)", None)
-                    if old_u_in is not None and pd.notna(old_u_in):
-                        inner_dev_v = round(abs(float(old_u_in) - float(nom_v)), 6)
-                    else:
-                        inner_dev_v = float(global_inner_dev) if use_inner_spec else 0.0
-
-                spec_records.append({
-                    "Point": y,
-                    "Nominal (Target)": float(nom_v),
-                    "Inner ± (จาก Nominal)": float(inner_dev_v),
-                    "USL Outer (แดง)": m_row.get("USL Outer (แดง)", u),
-                    "LSL Outer (แดง)": m_row.get("LSL Outer (แดง)", l)
-                })
-            else:
-                spec_records.append(default_row)
-
-        edited_specs = st.data_editor(
-            pd.DataFrame(spec_records),
-            hide_index=True,
-            use_container_width=True,
-            column_config={
-                "Point": st.column_config.TextColumn("พอยต์ (Graph Variable)", disabled=True),
-                "Nominal (Target)": st.column_config.NumberColumn("Nominal / Target (เขียว)", format="%.5f", step=0.0001),
-                "Inner ± (จาก Nominal)": st.column_config.NumberColumn("Inner ± (เบี่ยงจาก Nominal)", format="%.5f", step=0.0001),
-                "USL Outer (แดง)": st.column_config.NumberColumn("USL Outer (แดง)", format="%.5f", step=0.0001),
-                "LSL Outer (แดง)": st.column_config.NumberColumn("LSL Outer (แดง)", format="%.5f", step=0.0001),
-            },
-            key=f"spec_editor_{len(y_vars)}_{st.session_state.editor_ver}"
-        )
-        st.session_state.loaded_specs = edited_specs
-
-    # --- ปุ่มเซฟ Excel พร้อม Settings ทั้งหมดของ Normal Boxplot ---
-    def to_excel_nb(df):
-        output = BytesIO()
-        with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
-            df.to_excel(writer, index=True, sheet_name='Adjusted_Data')
-            settings_json = json.dumps({
-                "plot_scope_idx": 0 if "หลายพอยต์" in plot_scope else 1,
-                "nb_y_vars": y_vars,
-                "group_vars": group_vars,
-                "custom_orders": custom_orders,
-                "show_spec_nb": show_spec_nb,
-                "use_inner_spec": use_inner_spec,
-                "global_inner_dev": global_inner_dev,
-                "multi_y_display_idx": 0 if "แยกเป็นกราฟคนละใบ" in multi_y_display else 1,
-                "panel_cols_count_idx": 0 if panel_cols_count == 1 else 1,
-                "split_by_col": split_by_col,
-                "row_range": list(row_range),
-                "exclude_rows_str": exclude_rows_str,
-                "nb_fill_hex": nb_fill_hex,
-                "nb_line_hex": nb_line_hex,
-                "color_by_col": color_by_col,
-                "show_mean_symbol": show_mean_symbol,
-                "show_mean_line": show_mean_line,
-                "show_ind_points": show_ind_points,
-                "cluster_gap": cluster_gap,
-                "nb_box_width": nb_box_width,
-                "nb_chart_h": nb_chart_h,
-                "spec_table": edited_specs.to_dict(orient="records") if edited_specs is not None else []
-            })
-            pd.DataFrame({"Config_JSON": [settings_json]}).to_excel(writer, index=False, sheet_name="Settings")
-        return output.getvalue()
-
-    st.sidebar.download_button(
-        label="💾 เซฟตาราง + ตั้งค่า (.xlsx)",
-        data=to_excel_nb(edited_df),
-        file_name="Normal_Boxplot_data.xlsx",
-        use_container_width=True
-    )
-
     # ==========================================================================
-    # ฟังก์ชันวาดกราฟ Normal Boxplot สไตล์ Minitab แท้ 100%
+    # ฟังก์ชันวาดกราฟ Normal Boxplot สไตล์ Minitab แท้ 100% (คงเดิมทุกพิกเซล)
     # ==========================================================================
     def build_minitab_normal_boxplot(df_sub, y_list, grp_list, title_suffix=""):
         records = []
@@ -1096,7 +1153,6 @@ elif st.session_state.current_app == "NB":
                 hovertemplate="<b>Mean</b>: %{y:.5f}<extra></extra>", showlegend=False
             ))
 
-        # --- วาดเส้น Spec & คำนวณ USL/LSL Inner จากค่า ± Deviation ---
         y_min, y_max = float(long_df["Value"].min()), float(long_df["Value"].max())
         spec_margin_r = 45
 
@@ -1139,7 +1195,6 @@ elif st.session_state.current_app == "NB":
         if color_by_col != "สีเดียวกันทั้งหมด":
             spec_margin_r += 95
 
-        # --- จัดวางเลเบลแกน X หลายชั้นแบบ Minitab แท้ ---
         innermost_ticks = [str(c[-1]) for c in combos]
         max_inner_len = max([len(t) for t in innermost_ticks] + [1])
         inner_angle = -45 if (n_levels > 1 or max_inner_len > 4 or n_positions > 6) else 0
@@ -1243,12 +1298,11 @@ elif st.session_state.current_app == "NB":
         fig.update_yaxes(showline=True, linewidth=1, linecolor="#888888", mirror=True)
         return fig, pd.DataFrame(summary_rows)
 
+    # --- สร้างกราฟทั้งหมด ---
     generated_charts = []
     all_summaries = []
 
-    if not y_vars:
-        st.warning("กรุณาเลือกพอยต์ (Y) อย่างน้อย 1 คอลัมน์")
-    else:
+    if y_vars:
         if split_by_col != "ไม่แยกเพิ่ม" and split_by_col in work_df.columns:
             panel_groups = list(work_df.groupby(split_by_col, sort=False))
         else:
@@ -1256,7 +1310,7 @@ elif st.session_state.current_app == "NB":
 
         for p_val, p_df in panel_groups:
             p_suffix = f"{split_by_col} = {p_val}" if p_val is not None else ""
-            if len(y_vars) > 1 and "แยกเป็นกราฟคนละใบ" in multi_y_display:
+            if len(y_vars) > 1 and "แยกกราฟคนละใบ" in multi_y_display:
                 for y_single in y_vars:
                     fig_nb, sum_df = build_minitab_normal_boxplot(p_df, [y_single], group_vars, p_suffix)
                     if fig_nb is not None:
@@ -1272,48 +1326,93 @@ elif st.session_state.current_app == "NB":
                     if not sum_df.empty:
                         all_summaries.append(sum_df)
 
-        if not generated_charts:
-            st.warning("ไม่มีข้อมูลตัวเลขในคอลัมน์ที่เลือกสำหรับการวาด Boxplot")
+    # --- แท็บ 5: เซฟไฟล์ Excel + โหลดรูป ZIP (เติมลงในแท็บด้านบน) ---
+    def to_excel_nb(df):
+        output = BytesIO()
+        with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
+            df.to_excel(writer, index=True, sheet_name='Adjusted_Data')
+            settings_json = json.dumps({
+                "plot_scope_idx": 0 if "หลายพอยต์" in plot_scope else 1,
+                "nb_y_vars": y_vars,
+                "group_vars": group_vars,
+                "custom_orders": custom_orders,
+                "show_spec_nb": show_spec_nb,
+                "use_inner_spec": use_inner_spec,
+                "global_inner_dev": global_inner_dev,
+                "multi_y_display_idx": 0 if "แยกกราฟคนละใบ" in multi_y_display else 1,
+                "panel_cols_count_idx": 0 if panel_cols_count == 1 else 1,
+                "split_by_col": split_by_col,
+                "row_range": list(row_range),
+                "exclude_rows_str": exclude_rows_str,
+                "nb_fill_hex": nb_fill_hex,
+                "nb_line_hex": nb_line_hex,
+                "color_by_col": color_by_col,
+                "show_mean_symbol": show_mean_symbol,
+                "show_mean_line": show_mean_line,
+                "show_ind_points": show_ind_points,
+                "cluster_gap": cluster_gap,
+                "nb_box_width": nb_box_width,
+                "nb_chart_h": nb_chart_h,
+                "spec_table": edited_specs.to_dict(orient="records") if edited_specs is not None else []
+            })
+            pd.DataFrame({"Config_JSON": [settings_json]}).to_excel(writer, index=False, sheet_name="Settings")
+        return output.getvalue()
+
+    with nb_tab5:
+        sv_c1, sv_c2 = st.columns([1.2, 2.3], gap="large")
+        with sv_c1:
+            st.markdown("##### 💾 บันทึกไฟล์ข้อมูลพร้อม Setting")
+            st.download_button(
+                label="💾 เซฟตาราง + การตั้งค่า (.xlsx)",
+                data=to_excel_nb(edited_df),
+                file_name="Normal_Boxplot_data.xlsx",
+                use_container_width=True
+            )
+        with sv_c2:
+            st.markdown(f"##### 🖼️ ดาวน์โหลดรูปกราฟทั้งหมด ({len(generated_charts)} กราฟ)")
+            ez1, ez2, ez3 = st.columns([1, 1, 1.5], vertical_alignment="bottom")
+            with ez1:
+                nb_exp_w = st.number_input("กว้าง (px)", min_value=400, max_value=2000, value=780, step=50, key="nb_w")
+            with ez2:
+                nb_exp_h = st.number_input("สูง (px)", min_value=350, max_value=1400, value=int(nb_chart_h), step=20, key="nb_h")
+            with ez3:
+                if st.button("🖼️ สร้างไฟล์ ZIP", type="primary", use_container_width=True):
+                    if not generated_charts:
+                        st.warning("ยังไม่มีกราฟให้ดาวน์โหลด")
+                    else:
+                        try:
+                            with st.spinner(f"กำลังสร้างรูป {len(generated_charts)} กราฟ..."):
+                                buf_nb = BytesIO()
+                                with zipfile.ZipFile(buf_nb, "w", zipfile.ZIP_DEFLATED) as zf:
+                                    for idx_f, (t_name, f_obj) in enumerate(generated_charts, 1):
+                                        safe_n = re.sub(r"[^0-9A-Za-z._-]+", "_", str(t_name)).strip("_")
+                                        img_bytes = f_obj.to_image(format="png", width=int(nb_exp_w), height=int(nb_exp_h), scale=2)
+                                        zf.writestr(f"{idx_f:02d}_{safe_n}_boxplot.png", img_bytes)
+                                st.session_state.nb_export_zip = buf_nb.getvalue()
+                        except Exception as e:
+                            st.session_state.pop("nb_export_zip", None)
+                            st.error(f"สร้างรูปไม่สำเร็จ: {e}")
+
+            if "nb_export_zip" in st.session_state:
+                st.download_button("⬇️ ดาวน์โหลดกราฟ (.zip)", data=st.session_state.nb_export_zip, file_name="normal_boxplots.zip", mime="application/zip", use_container_width=True)
+
+    # --- แสดงกราฟ Normal Boxplot ---
+    if not y_vars:
+        st.warning("กรุณาเลือกพอยต์ (Y) อย่างน้อย 1 คอลัมน์ในแท็บ '1. พอยต์ & กลุ่ม'")
+    elif not generated_charts:
+        st.warning("ไม่มีข้อมูลตัวเลขในคอลัมน์ที่เลือกสำหรับการวาด Boxplot")
+    else:
+        if len(generated_charts) == 1 and panel_cols_count == 1:
+            c_l, c_m, c_r = st.columns([0.15, 3.7, 0.15])
+            with c_m:
+                st.plotly_chart(generated_charts[0][1], use_container_width=True)
         else:
-            if len(generated_charts) == 1 and panel_cols_count == 1:
-                c_l, c_m, c_r = st.columns([0.15, 3.7, 0.15])
-                with c_m:
-                    st.plotly_chart(generated_charts[0][1], use_container_width=True)
-            else:
-                cols_ui = st.columns(panel_cols_count)
-                for idx_c, (tag_name, fig_obj) in enumerate(generated_charts):
-                    with cols_ui[idx_c % panel_cols_count]:
-                        st.plotly_chart(fig_obj, use_container_width=True)
+            cols_ui = st.columns(panel_cols_count)
+            for idx_c, (tag_name, fig_obj) in enumerate(generated_charts):
+                with cols_ui[idx_c % panel_cols_count]:
+                    st.plotly_chart(fig_obj, use_container_width=True)
 
-            if all_summaries:
-                with st.expander("📊 ตารางสรุปค่าสถิติตามกลุ่ม (Descriptive Statistics)", expanded=False):
-                    full_sum_df = pd.concat(all_summaries, ignore_index=True)
-                    st.dataframe(full_sum_df, use_container_width=True, hide_index=True)
-
-    # --- ส่วน Export ZIP ของ Normal Boxplot ---
-    with st.sidebar.expander("🖼️ 6. ดาวน์โหลดรูปภาพ (Export ZIP)", expanded=True):
-        nb_ec1, nb_ec2 = st.columns(2)
-        with nb_ec1:
-            nb_exp_w = st.number_input("กว้าง (px)", min_value=400, max_value=2000, value=780, step=50, key="nb_w")
-        with nb_ec2:
-            nb_exp_h = st.number_input("สูง (px)", min_value=350, max_value=1400, value=int(nb_chart_h), step=20, key="nb_h")
-
-        if st.button("🖼️ สร้างไฟล์ ZIP", use_container_width=True):
-            if not generated_charts:
-                st.warning("ยังไม่มีกราฟให้ดาวน์โหลด")
-            else:
-                try:
-                    with st.spinner(f"กำลังสร้างรูป {len(generated_charts)} กราฟ..."):
-                        buf_nb = BytesIO()
-                        with zipfile.ZipFile(buf_nb, "w", zipfile.ZIP_DEFLATED) as zf:
-                            for idx_f, (t_name, f_obj) in enumerate(generated_charts, 1):
-                                safe_n = re.sub(r"[^0-9A-Za-z._-]+", "_", str(t_name)).strip("_")
-                                img_bytes = f_obj.to_image(format="png", width=int(nb_exp_w), height=int(nb_exp_h), scale=2)
-                                zf.writestr(f"{idx_f:02d}_{safe_n}_boxplot.png", img_bytes)
-                        st.session_state.nb_export_zip = buf_nb.getvalue()
-                except Exception as e:
-                    st.session_state.pop("nb_export_zip", None)
-                    st.error(f"สร้างรูปไม่สำเร็จ: {e}")
-
-        if "nb_export_zip" in st.session_state:
-            st.download_button("⬇️ ดาวน์โหลดกราฟ (.zip)", data=st.session_state.nb_export_zip, file_name="normal_boxplots.zip", mime="application/zip", use_container_width=True)
+        if all_summaries:
+            with st.expander("📊 ตารางสรุปค่าสถิติตามกลุ่ม (Descriptive Statistics)", expanded=False):
+                full_sum_df = pd.concat(all_summaries, ignore_index=True)
+                st.dataframe(full_sum_df, use_container_width=True, hide_index=True)
