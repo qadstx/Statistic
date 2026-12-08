@@ -588,7 +588,7 @@ if st.session_state.current_app == "FA":
             cpm_rows.append({"สูตร Cpm": name, "Cpm": f"{val:.4f}"})
         return pd.DataFrame(rows), pd.DataFrame(cpm_rows)
 
-    def create_prob_plot(df_in, col_name, grp_col, cav_val):
+def create_prob_plot(df_in, col_name, grp_col, cav_val):
         valid_df = get_filtered_data(df_in, col_name, grp_col, cav_val)
         data = valid_df[col_name]
         n = len(data)
@@ -598,27 +598,59 @@ if st.session_state.current_app == "FA":
         ad_stat, ad_pval = calc_ad_normality(data)
         if ad_stat is None or ad_pval is None:
             return None, 1.0, 1.0, mean, std_overall, n
+
         sorted_df = valid_df.sort_values(by=col_name).reset_index(drop=True)
         probs = (np.arange(1, n + 1) - 0.3) / (n + 0.4) * 100
         z_scores = stats.norm.ppf(probs / 100.0)
-        line_x = mean + z_scores * std_overall
-        tick_probs = [0.1, 1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 99.9]
+
+        # สร้างเส้นกลาง (Fit Line) และเส้นโค้งซ้าย-ขวา (95% CI) แบบ Minitab
+        z_lo = min(float(z_scores.min()), float(stats.norm.ppf(0.01)))
+        z_hi = max(float(z_scores.max()), float(stats.norm.ppf(0.99)))
+        z_grid = np.linspace(z_lo, z_hi, 200)
+        fit_x = mean + z_grid * std_overall
+        z_crit = stats.norm.ppf(0.975)
+        se_x = std_overall * np.sqrt(1.0 / n + (z_grid ** 2) / (2.0 * (n - 1)))
+        ci_low = fit_x - z_crit * se_x
+        ci_high = fit_x + z_crit * se_x
+
+        tick_probs = [1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99]
+        if probs.min() < 1:
+            tick_probs = [0.1] + tick_probs
+        if probs.max() > 99:
+            tick_probs = tick_probs + [99.9]
         tick_z = stats.norm.ppf(np.array(tick_probs) / 100.0)
 
         fig = go.Figure()
+        # Trace 0: จุดข้อมูล (ต้องอยู่ลำดับแรกเพื่อให้คลิกเลือกจุดแก้ค่าได้เหมือนเดิม)
         fig.add_trace(go.Scatter(
             x=sorted_df[col_name], y=z_scores, mode='markers', name='Data',
             marker=dict(size=9, color=box_fill_hex, line=dict(width=1.2, color=box_line_hex)),
             customdata=np.stack((sorted_df["Row_ID"], probs, sorted_df[grp_col] if grp_col != "ไม่แยกกลุ่ม" else ["-"]*n), axis=-1),
             hovertemplate="<b>⚠️ Row #: %{customdata[0]}</b> (Cavity: %{customdata[2]})<br>Value: %{x:.5f}<br>Percent: %{customdata[1]:.1f}%<extra></extra>"
         ))
-        fig.add_trace(go.Scatter(x=line_x, y=z_scores, mode='lines', name='Fit Line', line=dict(color='darkred', width=1.8)))
+        # Trace 1: เส้นกลาง (Fit Line)
+        fig.add_trace(go.Scatter(
+            x=fit_x, y=z_grid, mode='lines', name='Fit Line',
+            line=dict(color='#991B1B', width=1.8), hoverinfo='skip'
+        ))
+        # Trace 2 & 3: เส้นขอบซ้าย-ขวา (95% CI)
+        fig.add_trace(go.Scatter(
+            x=ci_low, y=z_grid, mode='lines', name='95% CI Lower',
+            line=dict(color='#991B1B', width=1.2), hoverinfo='skip'
+        ))
+        fig.add_trace(go.Scatter(
+            x=ci_high, y=z_grid, mode='lines', name='95% CI Upper',
+            line=dict(color='#991B1B', width=1.2), hoverinfo='skip'
+        ))
+
         fig.update_layout(
-            title=dict(text=f"<b>Probability Plot of {col_name}</b><br><sup>AD = {ad_stat:.3f}, P-Value = {ad_pval:.4f}</sup>", x=0.5, xanchor='center'),
+            title=dict(text=f"<b>Probability Plot of {col_name}</b><br><sup>Normal - 95% CI | AD = {ad_stat:.3f}, P-Value = {ad_pval:.4f}</sup>", x=0.5, xanchor='center'),
             xaxis=dict(title="Measurement", tickformat=".4f", gridcolor="#EAEAEA"),
-            yaxis=dict(title="Percent", tickmode='array', tickvals=tick_z, ticktext=[str(p) for p in tick_probs], gridcolor="#EAEAEA"),
+            yaxis=dict(title="Percent", tickmode='array', tickvals=tick_z, ticktext=[str(p) for p in tick_probs], range=[z_lo, z_hi], gridcolor="#EAEAEA"),
             plot_bgcolor="white", paper_bgcolor="#E8E8E8", height=chart_height, margin=dict(l=60, r=40, t=65, b=50), showlegend=False
         )
+        fig.update_xaxes(showline=True, linewidth=1, linecolor='#999999', mirror=True)
+        fig.update_yaxes(showline=True, linewidth=1, linecolor='#999999', mirror=True)
         return fig, ad_stat, ad_pval, mean, std_overall, n
 
     # --- แท็บเซฟไฟล์ & Export ZIP ของ FA prepare ---
