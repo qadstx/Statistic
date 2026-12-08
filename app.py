@@ -20,13 +20,11 @@ st.set_page_config(
 # ==============================================================================
 st.markdown("""
 <style>
-    /* พื้นหลังหลักและระยะขอบ */
     .block-container {
         padding-top: 1.5rem;
         padding-bottom: 2.5rem;
         max-width: 1440px;
     }
-    /* ปุ่มกดทั้งหมดให้ใหญ่ ชัดเจน กดง่าย */
     div.stButton > button, div.stDownloadButton > button {
         min-height: 44px;
         font-size: 15px !important;
@@ -43,19 +41,16 @@ st.markdown("""
         background-color: #1D4ED8;
         transform: translateY(-1px);
     }
-    /* แท็บเมนูให้ใหญ่และอ่านง่าย */
     button[data-baseweb="tab"] {
         font-size: 15px !important;
         font-weight: 600 !important;
         padding: 10px 18px !important;
     }
-    /* Expander ให้ดูเหมือนการ์ดสะอาดตา */
     div[data-testid="stExpander"] {
         border-radius: 10px;
         border: 1px solid #E2E8F0;
         background-color: #FFFFFF;
     }
-    /* ปรับระยะช่อง Input/Select ให้ไม่อึดอัด */
     div[data-baseweb="select"] > div, input {
         border-radius: 8px !important;
     }
@@ -96,6 +91,30 @@ def calc_within(values, subgroup_size=1):
     ss = sum(((g - g.mean()) ** 2).sum() for g in groups)
     d = sum(len(g) - 1 for g in groups)
     return np.sqrt(ss / d) / c4(d + 1)
+
+def calc_ad_normality(data):
+    n = len(data)
+    if n < 3:
+        return None, None
+    try:
+        if float(np.std(data, ddof=1)) == 0:
+            return None, None
+        ad_stat = float(stats.anderson(data, dist='norm').statistic)
+        if not np.isfinite(ad_stat):
+            return None, None
+        ad_star = ad_stat * (1 + 0.75/n + 2.25/(n**2))
+        if ad_star >= 0.6:
+            ad_pval = np.exp(1.2937 - 5.709*ad_star + 0.0186*(ad_star**2))
+        elif ad_star >= 0.34:
+            ad_pval = np.exp(0.9177 - 4.279*ad_star - 1.38*(ad_star**2))
+        elif ad_star > 0.2:
+            ad_pval = 1 - np.exp(-8.318 + 42.796*ad_star - 59.938*(ad_star**2))
+        else:
+            ad_pval = 1 - np.exp(-13.436 + 101.14*ad_star - 223.73*(ad_star**2))
+        ad_pval = float(np.clip(ad_pval, 0.0001, 0.9999))
+        return ad_stat, ad_pval
+    except Exception:
+        return None, None
 
 MONTH_ORDER = {
     "jan": 1, "january": 1, "ม.ค.": 1, "มกราคม": 1,
@@ -212,7 +231,6 @@ def render_top_bar_and_data(app_title, switch_label, switch_target):
 
     st.markdown("<div style='height: 0.5rem;'></div>", unsafe_allow_html=True)
 
-    # แถบนำเข้าข้อมูล (กว้างเต็มจอ ปุ่มใหญ่)
     with st.container(border=True):
         u_col1, u_col2, u_col3 = st.columns([3.2, 1.1, 1], vertical_alignment="bottom")
         with u_col1:
@@ -356,7 +374,7 @@ if st.session_state.current_app == "FA":
             with s_c5:
                 chart_height = st.slider("ความสูงของกราฟ (px)", 380, 700, ls.get("fa_chart_h", 480), 20)
 
-    # --- ฟังก์ชันคำนวณและวาดกราฟ FA prepare (เหมือนเดิม 100%) ---
+    # --- ฟังก์ชันคำนวณและวาดกราฟ FA prepare ---
     def get_filtered_data(df_in, col_name, grp_col, cav_val):
         temp_df = df_in[[col_name] + ([grp_col] if grp_col != "ไม่แยกกลุ่ม" else [])].copy()
         temp_df["Row_ID"] = temp_df.index
@@ -577,17 +595,9 @@ if st.session_state.current_app == "FA":
         if n < 3:
             return None, 1.0, 1.0, 0, 0, n
         mean, std_overall = data.mean(), data.std(ddof=1) if n > 1 else 0.0001
-        ad_stat = stats.anderson(data, dist='norm').statistic
-        ad_star = ad_stat * (1 + 0.75/n + 2.25/(n**2))
-        if ad_star >= 0.6:
-            ad_pval = np.exp(1.2937 - 5.709*ad_star + 0.0186*(ad_star**2))
-        elif ad_star >= 0.34:
-            ad_pval = np.exp(0.9177 - 4.279*ad_star - 1.38*(ad_star**2))
-        elif ad_star > 0.2:
-            ad_pval = 1 - np.exp(-8.318 + 42.796*ad_star - 59.938*(ad_star**2))
-        else:
-            ad_pval = 1 - np.exp(-13.436 + 101.14*ad_star - 223.73*(ad_star**2))
-        ad_pval = float(np.clip(ad_pval, 0.0001, 0.9999))
+        ad_stat, ad_pval = calc_ad_normality(data)
+        if ad_stat is None or ad_pval is None:
+            return None, 1.0, 1.0, mean, std_overall, n
         sorted_df = valid_df.sort_values(by=col_name).reset_index(drop=True)
         probs = (np.arange(1, n + 1) - 0.3) / (n + 0.4) * 100
         z_scores = stats.norm.ppf(probs / 100.0)
@@ -698,6 +708,32 @@ if st.session_state.current_app == "FA":
             if "fa_export_zip" in st.session_state:
                 st.download_button("⬇️ ดาวน์โหลดกราฟ (.zip)", data=st.session_state.fa_export_zip, file_name="fa_charts.zip", mime="application/zip", use_container_width=True)
 
+    # --- แถบสรุปพอยต์ที่ P-Value < 0.05 (สแกนทุกพอยต์อัตโนมัติ) ---
+    non_normal_rows = []
+    checked_points = 0
+    for _col in num_cols:
+        _vdf = get_filtered_data(edited_df, _col, group_col, cavity_filter)
+        _ad, _pv = calc_ad_normality(_vdf[_col])
+        if _pv is not None:
+            checked_points += 1
+            if _pv < 0.05:
+                non_normal_rows.append({
+                    "Point": _col,
+                    "N": len(_vdf),
+                    "AD": round(_ad, 3),
+                    "P-Value": round(_pv, 4)
+                })
+
+    if checked_points > 0:
+        if non_normal_rows:
+            non_normal_rows.sort(key=lambda x: x["P-Value"])
+            summary_tags = "  |  ".join([f"**{r['Point']}** (`P = {r['P-Value']:.4f}`)" for r in non_normal_rows])
+            st.error(f"⚠️ **พบ {len(non_normal_rows)} / {checked_points} พอยต์ที่ P-Value < 0.05 (Non-Normal):**\n\n{summary_tags}")
+            with st.expander(f"📋 ดูตารางรายชื่อพอยต์ที่ P-Value < 0.05 ({len(non_normal_rows)} พอยต์)", expanded=False):
+                st.dataframe(pd.DataFrame(non_normal_rows), use_container_width=True, hide_index=True)
+        else:
+            st.success(f"✅ **ผ่าน Normality Test ทุกพอยต์** (P-Value ≥ 0.05 ทั้งหมด {checked_points} พอยต์)")
+
     # --- พื้นที่แสดงผลกราฟ FA prepare ---
     tab1, tab2, tab3 = st.tabs(["📦 1. Boxplot", "📈 2. Process Capability", "🎯 3. Probability Plot"])
     with tab1:
@@ -732,7 +768,7 @@ if st.session_state.current_app == "FA":
     with tab3:
         if "ดูทีละพอยต์" in view_mode:
             fig_p, ad_stat, ad_pval, mean, std, n = create_prob_plot(edited_df, selected_col, group_col, cavity_filter)
-            if n >= 3:
+            if fig_p is not None and n >= 3:
                 c1, c2 = st.columns([2.5, 1])
                 with c1:
                     event = st.plotly_chart(fig_p, use_container_width=True, on_select="rerun", selection_mode="points", key=f"prob_plot_single_{st.session_state.editor_ver}")
@@ -779,7 +815,7 @@ if st.session_state.current_app == "FA":
             grid_cols = st.columns(2)
             for idx, col_name in enumerate(cols_to_plot):
                 fig_p, ad_stat, ad_pval, mean, std, n = create_prob_plot(edited_df, col_name, group_col, cavity_filter)
-                if n >= 3:
+                if fig_p is not None and n >= 3:
                     with grid_cols[idx % 2]:
                         st.plotly_chart(fig_p, use_container_width=True)
 
@@ -795,7 +831,6 @@ elif st.session_state.current_app == "NB":
     if not default_y_cols:
         default_y_cols = all_cols
 
-    # --- แผงตั้งค่าแนวนอน (กว้าง กดง่าย แยกหมวดชัดเจน) ---
     with st.container(border=True):
         nb_tab1, nb_tab2, nb_tab3, nb_tab4, nb_tab5 = st.tabs([
             "📊 1. พอยต์ & กลุ่ม",
@@ -805,7 +840,6 @@ elif st.session_state.current_app == "NB":
             "💾 5. เซฟไฟล์ & โหลดรูป ZIP"
         ])
 
-        # --- แท็บ 1: เลือกพอยต์ & กลุ่ม ---
         with nb_tab1:
             t1_r1_c1, t1_r1_c2, t1_r1_c3 = st.columns([1.6, 1.8, 1.2], vertical_alignment="center")
             with t1_r1_c1:
@@ -863,7 +897,6 @@ elif st.session_state.current_app == "NB":
                     index=(["ไม่แยกเพิ่ม"] + all_cols).index(saved_split) if saved_split in (["ไม่แยกเพิ่ม"] + all_cols) else 0
                 )
 
-        # --- แท็บ 2: เรียงลำดับ Box บนแกน X ---
         custom_orders = {}
         with nb_tab2:
             if not group_vars:
@@ -883,7 +916,6 @@ elif st.session_state.current_app == "NB":
                         sel_order = st.multiselect(f"ลำดับของ `{gv}` (ซ้าย -> ขวา):", options=auto_sorted, default=def_val, key=f"order_{gv}_{st.session_state.editor_ver}")
                         custom_orders[gv] = sel_order if sel_order else auto_sorted
 
-        # --- แท็บ 3: เส้น Spec & Inner (± จาก Nominal) ---
         with nb_tab3:
             sp_c1, sp_c2, sp_c3, sp_c4 = st.columns([1.2, 1.5, 1.5, 1.5], vertical_alignment="bottom")
             with sp_c1:
@@ -957,7 +989,6 @@ elif st.session_state.current_app == "NB":
             )
             st.session_state.loaded_specs = edited_specs
 
-        # --- แท็บ 4: สี / ขนาด & กรองแถว ---
         with nb_tab4:
             st1, st2, st3, st4 = st.columns([0.8, 0.8, 1.6, 1.8])
             with st1:
@@ -989,7 +1020,6 @@ elif st.session_state.current_app == "NB":
             with fl2:
                 exclude_rows_str = st.text_input("ยกเว้นแถวที่ระบุ (เช่น 2, 5, 8-12):", value=ls.get("exclude_rows_str", ""))
 
-    # --- กรองข้อมูลตามช่วงแถวและ Custom Order ---
     def parse_excluded_rows(text_str):
         ex = set()
         for part in str(text_str).split(","):
@@ -1021,9 +1051,6 @@ elif st.session_state.current_app == "NB":
 
     PALETTE = ["#3DB7E4", "#72A0E5", "#F4A261", "#2A9D8F", "#E76F51", "#9B5DE5", "#E9C46A", "#00BBF9"]
 
-    # ==========================================================================
-    # ฟังก์ชันวาดกราฟ Normal Boxplot สไตล์ Minitab แท้ 100% (คงเดิมทุกพิกเซล)
-    # ==========================================================================
     def build_minitab_normal_boxplot(df_sub, y_list, grp_list, title_suffix=""):
         records = []
         for y_col in y_list:
@@ -1298,7 +1325,6 @@ elif st.session_state.current_app == "NB":
         fig.update_yaxes(showline=True, linewidth=1, linecolor="#888888", mirror=True)
         return fig, pd.DataFrame(summary_rows)
 
-    # --- สร้างกราฟทั้งหมด ---
     generated_charts = []
     all_summaries = []
 
@@ -1326,7 +1352,6 @@ elif st.session_state.current_app == "NB":
                     if not sum_df.empty:
                         all_summaries.append(sum_df)
 
-    # --- แท็บ 5: เซฟไฟล์ Excel + โหลดรูป ZIP (เติมลงในแท็บด้านบน) ---
     def to_excel_nb(df):
         output = BytesIO()
         with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
@@ -1396,7 +1421,6 @@ elif st.session_state.current_app == "NB":
             if "nb_export_zip" in st.session_state:
                 st.download_button("⬇️ ดาวน์โหลดกราฟ (.zip)", data=st.session_state.nb_export_zip, file_name="normal_boxplots.zip", mime="application/zip", use_container_width=True)
 
-    # --- แสดงกราฟ Normal Boxplot ---
     if not y_vars:
         st.warning("กรุณาเลือกพอยต์ (Y) อย่างน้อย 1 คอลัมน์ในแท็บ '1. พอยต์ & กลุ่ม'")
     elif not generated_charts:
