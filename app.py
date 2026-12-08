@@ -189,7 +189,7 @@ if st.session_state.current_app is None:
                 "วิเคราะห์ข้อมูลสำหรับเตรียมรายงาน FA ครบในหน้าเดียว:\n\n"
                 "- **Boxplot** แยกตาม Cavity พร้อมเส้น USL / Target / LSL\n"
                 "- **Process Capability** (Histogram, Cp, Cpk, Pp, Ppk, Cpm)\n"
-                "- **Probability Plot** เช็ก P-Value และคลิกแก้จุดบนกราฟได้ทันที"
+                "- **Probability Plot** (Normal - 95% CI) เช็ก P-Value และคลิกแก้จุดบนกราฟได้ทันที"
             )
             st.markdown("<div style='height: 0.8rem;'></div>", unsafe_allow_html=True)
             if st.button("🚀 เข้าใช้งาน FA prepare", type="primary", use_container_width=True):
@@ -588,7 +588,7 @@ if st.session_state.current_app == "FA":
             cpm_rows.append({"สูตร Cpm": name, "Cpm": f"{val:.4f}"})
         return pd.DataFrame(rows), pd.DataFrame(cpm_rows)
 
-def create_prob_plot(df_in, col_name, grp_col, cav_val):
+    def create_prob_plot(df_in, col_name, grp_col, cav_val):
         valid_df = get_filtered_data(df_in, col_name, grp_col, cav_val)
         data = valid_df[col_name]
         n = len(data)
@@ -621,7 +621,7 @@ def create_prob_plot(df_in, col_name, grp_col, cav_val):
         tick_z = stats.norm.ppf(np.array(tick_probs) / 100.0)
 
         fig = go.Figure()
-        # Trace 0: จุดข้อมูล (ต้องอยู่ลำดับแรกเพื่อให้คลิกเลือกจุดแก้ค่าได้เหมือนเดิม)
+        # Trace 0: จุดข้อมูล (อยู่ลำดับแรกเพื่อให้คลิกเลือกจุดแก้ค่าได้เหมือนเดิม)
         fig.add_trace(go.Scatter(
             x=sorted_df[col_name], y=z_scores, mode='markers', name='Data',
             marker=dict(size=9, color=box_fill_hex, line=dict(width=1.2, color=box_line_hex)),
