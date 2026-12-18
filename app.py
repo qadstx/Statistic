@@ -26,11 +26,11 @@ st.markdown("""
         max-width: 1440px;
     }
     div.stButton > button, div.stDownloadButton > button {
-        min-height: 44px;
-        font-size: 15px !important;
+        min-height: 40px;
+        font-size: 14px !important;
         font-weight: 600 !important;
         border-radius: 10px !important;
-        padding: 0.45rem 1.1rem !important;
+        padding: 0.35rem 0.9rem !important;
         transition: all 0.15s ease-in-out;
     }
     div.stButton > button[kind="primary"] {
@@ -136,6 +136,9 @@ def smart_sort_key(val):
     s_low = s.lower()
     if s_low in MONTH_ORDER:
         return (0, MONTH_ORDER[s_low], s_low)
+    m_date = re.match(r"^(\d{1,2})\s*([a-zA-Zก-๙\.]+)$", s)
+    if m_date and m_date.group(2).lower() in MONTH_ORDER:
+        return (0, MONTH_ORDER[m_date.group(2).lower()], int(m_date.group(1)))
     try:
         return (1, float(s), "")
     except Exception:
@@ -146,7 +149,14 @@ def smart_sort_key(val):
 def smart_sort_list(items):
     return sorted(items, key=smart_sort_key)
 
-NON_MEASUREMENT_NAMES = {"cavity", "cav", "mold", "date", "month", "con", "condition", "lot", "machine", "shift", "operator", "group", "type", "inv"}
+NON_MEASUREMENT_NAMES = {"cavity", "cav", "mold", "date", "month", "con", "condition", "conditon", "lot", "machine", "shift", "operator", "group", "type", "inv"}
+
+PALETTE = [
+    "#3DB7E4", "#72A0E5", "#F4A261", "#2A9D8F", "#9B5DE5",
+    "#E76F51", "#E9C46A", "#00BBF9", "#F15BB5", "#00F5D4",
+    "#4CC9F0", "#4361EE", "#FF9F1C", "#2EC4B6", "#E63946",
+    "#8ECAE6", "#B5838D", "#6D6875", "#8AC926", "#FFCA3A"
+]
 
 # ==============================================================================
 # จัดการ Session State เริ่มต้น
@@ -171,6 +181,11 @@ if "loaded_settings" not in st.session_state:
     st.session_state.loaded_settings = {}
 if "editor_ver" not in st.session_state:
     st.session_state.editor_ver = 0
+
+def clear_nb_dynamic_states():
+    for k in list(st.session_state.keys()):
+        if k.startswith(("ord_items_", "chk_", "grp_col_pick_")) or k == "nb_y_vars":
+            del st.session_state[k]
 
 # ==============================================================================
 # หน้าแรก (Home Launcher) - การ์ดใหญ่ กดง่าย
@@ -202,7 +217,7 @@ if st.session_state.current_app is None:
             st.markdown(
                 "สร้างกราฟ Boxplot แบบละเอียดสไตล์ Minitab แท้:\n\n"
                 "- **แยกกราฟอัตโนมัติ** รายพอยต์ (`B1`, `B2`, `B3`...)\n"
-                "- **จัดกลุ่มหลายชั้น (1–4 ชั้น)** พร้อมจัดลำดับแกน X เองได้\n"
+                "- **จัดกลุ่มหลายชั้น (1–4 ชั้น)** เลื่อนลำดับง่ายด้วยปุ่ม ⬆️/⬇️ และเลือกสีรายกลุ่มได้อิสระ\n"
                 "- **รองรับ Inner Spec (± จาก Nominal)** และเซฟ Setting ลง Excel"
             )
             st.markdown("<div style='height: 0.8rem;'></div>", unsafe_allow_html=True)
@@ -255,14 +270,12 @@ def render_top_bar_and_data(app_title, switch_label, switch_target):
                                 st.session_state.loaded_settings = settings_dict
                                 if "spec_table" in settings_dict:
                                     st.session_state.loaded_specs = pd.DataFrame(settings_dict["spec_table"])
-                                for k in list(st.session_state.keys()):
-                                    if k.startswith("order_") or k == "nb_y_vars":
-                                        del st.session_state[k]
                             except Exception:
                                 st.warning("ไม่สามารถโหลดการตั้งค่าจากไฟล์ได้")
                                 st.session_state.loaded_settings = {}
                         else:
                             st.session_state.loaded_settings = {}
+                    clear_nb_dynamic_states()
                     if "Row" in temp_df.columns:
                         temp_df = temp_df.drop(columns=["Row"])
                     temp_df.index = np.arange(1, len(temp_df) + 1)
@@ -279,6 +292,7 @@ def render_top_bar_and_data(app_title, switch_label, switch_target):
                 empty_df.index.name = "Row"
                 st.session_state.df = empty_df
                 st.session_state.loaded_settings = {}
+                clear_nb_dynamic_states()
                 if "loaded_specs" in st.session_state:
                     del st.session_state.loaded_specs
                 st.session_state.editor_ver += 1
@@ -321,7 +335,6 @@ if st.session_state.current_app == "FA":
     if not num_cols:
         num_cols = all_cols
 
-    # --- แผงตั้งค่าแนวนอน (กว้าง กดง่าย) ---
     with st.container(border=True):
         fa_tab1, fa_tab2, fa_tab3 = st.tabs([
             "⚙️ 1. ตั้งค่าพอยต์ & Spec",
@@ -374,7 +387,6 @@ if st.session_state.current_app == "FA":
             with s_c5:
                 chart_height = st.slider("ความสูงของกราฟ (px)", 380, 700, ls.get("fa_chart_h", 480), 20)
 
-    # --- ฟังก์ชันคำนวณและวาดกราฟ FA prepare ---
     def get_filtered_data(df_in, col_name, grp_col, cav_val):
         temp_df = df_in[[col_name] + ([grp_col] if grp_col != "ไม่แยกกลุ่ม" else [])].copy()
         temp_df["Row_ID"] = temp_df.index
@@ -402,6 +414,7 @@ if st.session_state.current_app == "FA":
                 tick_txt.append(str(grp))
                 fig.add_trace(go.Box(
                     x=[pos] * len(grp_df), y=grp_df[col_name], name=f"{grp_col} {grp}", width=bw,
+                    whiskerwidth=0,
                     boxpoints='outliers', customdata=grp_df["Row_ID"],
                     hovertemplate="<b>Row #: %{customdata}</b><br>Value: %{y:.5f}<extra></extra>",
                     fillcolor=fill_rgba, line=dict(color=box_line_hex, width=1.5),
@@ -411,6 +424,7 @@ if st.session_state.current_app == "FA":
             tick_pos, tick_txt = [0], [col_name]
             fig.add_trace(go.Box(
                 x=[0] * len(valid_df), y=valid_df[col_name], name=col_name, width=bw,
+                whiskerwidth=0,
                 boxpoints='outliers', customdata=valid_df["Row_ID"],
                 hovertemplate="<b>Row #: %{customdata}</b><br>Value: %{y:.5f}<extra></extra>",
                 fillcolor=fill_rgba, line=dict(color=box_line_hex, width=1.5),
@@ -603,7 +617,6 @@ if st.session_state.current_app == "FA":
         probs = (np.arange(1, n + 1) - 0.3) / (n + 0.4) * 100
         z_scores = stats.norm.ppf(probs / 100.0)
 
-        # สร้างเส้นกลาง (Fit Line) และเส้นโค้งซ้าย-ขวา (95% CI) แบบ Minitab
         z_lo = min(float(z_scores.min()), float(stats.norm.ppf(0.01)))
         z_hi = max(float(z_scores.max()), float(stats.norm.ppf(0.99)))
         z_grid = np.linspace(z_lo, z_hi, 200)
@@ -621,19 +634,16 @@ if st.session_state.current_app == "FA":
         tick_z = stats.norm.ppf(np.array(tick_probs) / 100.0)
 
         fig = go.Figure()
-        # Trace 0: จุดข้อมูล (อยู่ลำดับแรกเพื่อให้คลิกเลือกจุดแก้ค่าได้เหมือนเดิม)
         fig.add_trace(go.Scatter(
             x=sorted_df[col_name], y=z_scores, mode='markers', name='Data',
             marker=dict(size=9, color=box_fill_hex, line=dict(width=1.2, color=box_line_hex)),
             customdata=np.stack((sorted_df["Row_ID"], probs, sorted_df[grp_col] if grp_col != "ไม่แยกกลุ่ม" else ["-"]*n), axis=-1),
             hovertemplate="<b>⚠️ Row #: %{customdata[0]}</b> (Cavity: %{customdata[2]})<br>Value: %{x:.5f}<br>Percent: %{customdata[1]:.1f}%<extra></extra>"
         ))
-        # Trace 1: เส้นกลาง (Fit Line)
         fig.add_trace(go.Scatter(
             x=fit_x, y=z_grid, mode='lines', name='Fit Line',
             line=dict(color='#991B1B', width=1.8), hoverinfo='skip'
         ))
-        # Trace 2 & 3: เส้นขอบซ้าย-ขวา (95% CI)
         fig.add_trace(go.Scatter(
             x=ci_low, y=z_grid, mode='lines', name='95% CI Lower',
             line=dict(color='#991B1B', width=1.2), hoverinfo='skip'
@@ -653,7 +663,6 @@ if st.session_state.current_app == "FA":
         fig.update_yaxes(showline=True, linewidth=1, linecolor='#999999', mirror=True)
         return fig, ad_stat, ad_pval, mean, std_overall, n
 
-    # --- แท็บเซฟไฟล์ & Export ZIP ของ FA prepare ---
     def to_excel_fa(df):
         output = BytesIO()
         with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
@@ -740,7 +749,7 @@ if st.session_state.current_app == "FA":
             if "fa_export_zip" in st.session_state:
                 st.download_button("⬇️ ดาวน์โหลดกราฟ (.zip)", data=st.session_state.fa_export_zip, file_name="fa_charts.zip", mime="application/zip", use_container_width=True)
 
-    # --- แถบสรุปพอยต์ที่ P-Value < 0.05 (สแกนทุกพอยต์อัตโนมัติ) ---
+    # --- แถบสรุปพอยต์ที่ P-Value < 0.05 ---
     non_normal_rows = []
     checked_points = 0
     for _col in num_cols:
@@ -766,7 +775,6 @@ if st.session_state.current_app == "FA":
         else:
             st.success(f"✅ **ผ่าน Normality Test ทุกพอยต์** (P-Value ≥ 0.05 ทั้งหมด {checked_points} พอยต์)")
 
-    # --- พื้นที่แสดงผลกราฟ FA prepare ---
     tab1, tab2, tab3 = st.tabs(["📦 1. Boxplot", "📈 2. Process Capability", "🎯 3. Probability Plot"])
     with tab1:
         if "ดูทีละพอยต์" in view_mode:
@@ -872,6 +880,7 @@ elif st.session_state.current_app == "NB":
             "💾 5. เซฟไฟล์ & โหลดรูป ZIP"
         ])
 
+        # --- แท็บ 1: พอยต์ & กลุ่ม ---
         with nb_tab1:
             t1_r1_c1, t1_r1_c2, t1_r1_c3 = st.columns([1.6, 1.8, 1.2], vertical_alignment="center")
             with t1_r1_c1:
@@ -914,7 +923,7 @@ elif st.session_state.current_app == "NB":
 
             with t1_r2_c2:
                 cat_candidates = [c for c in all_cols if c not in y_vars] + [c for c in y_vars]
-                default_grps = ls.get("group_vars", [c for c in all_cols if str(c).strip().lower() in {"cav", "cavity", "month", "date", "con", "condition", "mold", "inv"} and c not in y_vars])
+                default_grps = ls.get("group_vars", [c for c in all_cols if str(c).strip().lower() in {"cav", "cavity", "month", "date", "con", "condition", "conditon", "mold", "inv"} and c not in y_vars])
                 group_vars = st.multiselect(
                     "แบ่งกลุ่มตาม (เรียงชั้นนอกสุด -> ในสุด สูงสุด 4 ชั้น):",
                     cat_candidates,
@@ -929,25 +938,82 @@ elif st.session_state.current_app == "NB":
                     index=(["ไม่แยกเพิ่ม"] + all_cols).index(saved_split) if saved_split in (["ไม่แยกเพิ่ม"] + all_cols) else 0
                 )
 
+        # --- แท็บ 2: เรียงลำดับ Box แบบกดปุ่ม ⬆️ / ⬇️ และติ๊กซ่อน-แสดง ---
         custom_orders = {}
         with nb_tab2:
             if not group_vars:
                 st.info("ยังไม่ได้เลือกคอลัมน์แบ่งกลุ่มในแท็บ '1. พอยต์ & กลุ่ม'")
             else:
-                st.caption("💡 คลิกลบแล้วเลือกใส่ใหม่ตามลำดับซ้ายไปขวาที่ต้องการ (ระบบเรียงเดือน Jan–Dec และตัวเลขให้อัตโนมัติ)")
+                st.caption("💡 กดปุ่ม **⬆️ / ⬇️** เพื่อเลื่อนลำดับได้ทันที (บน → ล่าง = ซ้าย → ขวาบนกราฟ) และติ๊กออกหากต้องการซ่อนบางรายการ")
                 saved_orders = ls.get("custom_orders", {})
-                ord_cols = st.columns(min(len(group_vars), 2))
+                ord_cols = st.columns(min(len(group_vars), 2), gap="medium")
+
                 for idx_g, gv in enumerate(group_vars):
                     raw_unique = [str(v) for v in edited_df[gv].dropna().unique() if str(v).strip() != ""]
                     auto_sorted = smart_sort_list(raw_unique)
-                    def_val = saved_orders.get(gv, auto_sorted)
-                    def_val = [v for v in def_val if v in auto_sorted]
-                    if not def_val:
-                        def_val = auto_sorted
-                    with ord_cols[idx_g % len(ord_cols)]:
-                        sel_order = st.multiselect(f"ลำดับของ `{gv}` (ซ้าย -> ขวา):", options=auto_sorted, default=def_val, key=f"order_{gv}_{st.session_state.editor_ver}")
-                        custom_orders[gv] = sel_order if sel_order else auto_sorted
+                    state_key = f"ord_items_{gv}"
 
+                    if state_key not in st.session_state:
+                        if gv in saved_orders and saved_orders[gv]:
+                            s_list = [v for v in saved_orders[gv] if v in auto_sorted]
+                            rem = [v for v in auto_sorted if v not in s_list]
+                            st.session_state[state_key] = [{"val": v, "show": True} for v in s_list] + [{"val": v, "show": False} for v in rem]
+                        else:
+                            st.session_state[state_key] = [{"val": v, "show": True} for v in auto_sorted]
+                    else:
+                        existing = [it for it in st.session_state[state_key] if it["val"] in auto_sorted]
+                        existing_vals = {it["val"] for it in existing}
+                        for v in auto_sorted:
+                            if v not in existing_vals:
+                                existing.append({"val": v, "show": True})
+                        st.session_state[state_key] = existing
+
+                    items = st.session_state[state_key]
+
+                    with ord_cols[idx_g % len(ord_cols)]:
+                        with st.container(border=True):
+                            hdr_l, hdr_r = st.columns([2.2, 1.3], vertical_alignment="center")
+                            with hdr_l:
+                                st.markdown(f"**ลำดับของ `{gv}`** ({sum(1 for x in items if x['show'])}/{len(items)})")
+                            with hdr_r:
+                                if st.button("🔄 เรียงอัตโนมัติ", key=f"rst_ord_{gv}", use_container_width=True):
+                                    st.session_state[state_key] = [{"val": v, "show": True} for v in auto_sorted]
+                                    for v in auto_sorted:
+                                        st.session_state[f"chk_{gv}_{v}_{st.session_state.editor_ver}"] = True
+                                    st.rerun()
+
+                            box_h = min(310, max(110, len(items) * 52 + 16))
+                            with st.container(height=box_h, border=False):
+                                for i_row, it in enumerate(items):
+                                    rc1, rc2, rc3, rc4 = st.columns([0.55, 2.7, 0.75, 0.75], vertical_alignment="center")
+                                    with rc1:
+                                        new_show = st.checkbox(
+                                            "แสดง",
+                                            value=it["show"],
+                                            key=f"chk_{gv}_{it['val']}_{st.session_state.editor_ver}",
+                                            label_visibility="collapsed"
+                                        )
+                                        it["show"] = new_show
+                                    with rc2:
+                                        if it["show"]:
+                                            st.markdown(f"**{i_row + 1}.** {it['val']}")
+                                        else:
+                                            st.markdown(f"<span style='color:#94A3B8; text-decoration: line-through;'>{i_row + 1}. {it['val']}</span>", unsafe_allow_html=True)
+                                    with rc3:
+                                        if st.button("⬆️", key=f"up_{gv}_{i_row}", disabled=(i_row == 0), use_container_width=True):
+                                            items[i_row - 1], items[i_row] = items[i_row], items[i_row - 1]
+                                            st.session_state[state_key] = items
+                                            st.rerun()
+                                    with rc4:
+                                        if st.button("⬇️", key=f"dn_{gv}_{i_row}", disabled=(i_row == len(items) - 1), use_container_width=True):
+                                            items[i_row + 1], items[i_row] = items[i_row], items[i_row + 1]
+                                            st.session_state[state_key] = items
+                                            st.rerun()
+
+                    selected_vals = [it["val"] for it in items if it["show"]]
+                    custom_orders[gv] = selected_vals if selected_vals else auto_sorted
+
+        # --- แท็บ 3: เส้น Spec & Inner (±) ---
         with nb_tab3:
             sp_c1, sp_c2, sp_c3, sp_c4 = st.columns([1.2, 1.5, 1.5, 1.5], vertical_alignment="bottom")
             with sp_c1:
@@ -1021,19 +1087,57 @@ elif st.session_state.current_app == "NB":
             )
             st.session_state.loaded_specs = edited_specs
 
+        # --- แท็บ 4: สีรายกลุ่ม / ขนาด & กรองแถว ---
+        custom_group_colors = {}
         with nb_tab4:
             st1, st2, st3, st4 = st.columns([0.8, 0.8, 1.6, 1.8])
             with st1:
-                nb_fill_hex = st.color_picker("สีกล่อง", ls.get("nb_fill_hex", "#3DB7E4"), key="nb_fill2")
+                nb_fill_hex = st.color_picker("สีกล่องหลัก", ls.get("nb_fill_hex", "#3DB7E4"), key="nb_fill2")
             with st2:
                 nb_line_hex = st.color_picker("สีเส้นขอบ", ls.get("nb_line_hex", "#4A5568"), key="nb_line2")
             with st3:
                 saved_color_col = ls.get("color_by_col", "สีเดียวกันทั้งหมด")
-                color_by_col = st.selectbox("แยกสีกล่องตามกลุ่ม (Legend):", ["สีเดียวกันทั้งหมด"] + group_vars, index=(["สีเดียวกันทั้งหมด"] + group_vars).index(saved_color_col) if saved_color_col in (["สีเดียวกันทั้งหมด"] + group_vars) else 0)
+                color_by_col = st.selectbox(
+                    "แยกสีกล่องตามกลุ่ม (Legend):",
+                    ["สีเดียวกันทั้งหมด"] + group_vars,
+                    index=(["สีเดียวกันทั้งหมด"] + group_vars).index(saved_color_col) if saved_color_col in (["สีเดียวกันทั้งหมด"] + group_vars) else 0
+                )
             with st4:
                 show_mean_symbol = st.checkbox("แสดงจุดค่าเฉลี่ย (Mean ⊕)", value=ls.get("show_mean_symbol", False))
                 show_mean_line = st.checkbox("ลากเส้นเชื่อมจุดค่าเฉลี่ย", value=ls.get("show_mean_line", False))
                 show_ind_points = st.checkbox("แสดงจุดข้อมูลทั้งหมด (Individual Points)", value=ls.get("show_ind_points", False))
+
+            # แสดงตัวเลือกสีแยกรายกลุ่มเมื่อเปิด "แยกสีกล่องตามกลุ่ม"
+            if color_by_col != "สีเดียวกันทั้งหมด" and color_by_col in edited_df.columns:
+                color_keys_ui = custom_orders.get(
+                    color_by_col,
+                    smart_sort_list([str(v) for v in edited_df[color_by_col].dropna().unique() if str(v).strip() != ""])
+                )
+                saved_grp_colors = ls.get("group_colors", {})
+                with st.container(border=True):
+                    ch_l, ch_r = st.columns([3, 1], vertical_alignment="center")
+                    with ch_l:
+                        st.markdown(f"**🎨 เลือกสีแยกตาม `{color_by_col}` ({len(color_keys_ui)} กลุ่ม):**")
+                    with ch_r:
+                        if st.button("🔄 รีเซ็ตสีอัตโนมัติ", key="rst_grp_colors", use_container_width=True):
+                            for idx_ck, ck in enumerate(color_keys_ui):
+                                st.session_state[f"grp_col_pick_{color_by_col}_{ck}_{st.session_state.editor_ver}"] = PALETTE[idx_ck % len(PALETTE)]
+                            st.rerun()
+
+                    cols_per_row = 5
+                    for row_start in range(0, len(color_keys_ui), cols_per_row):
+                        row_keys = color_keys_ui[row_start:row_start + cols_per_row]
+                        c_grid = st.columns(cols_per_row)
+                        for i_ck, ck in enumerate(row_keys):
+                            global_idx = row_start + i_ck
+                            def_hex = saved_grp_colors.get(str(ck), PALETTE[global_idx % len(PALETTE)])
+                            with c_grid[i_ck]:
+                                picked = st.color_picker(
+                                    str(ck),
+                                    value=def_hex,
+                                    key=f"grp_col_pick_{color_by_col}_{ck}_{st.session_state.editor_ver}"
+                                )
+                                custom_group_colors[str(ck)] = picked
 
             sl1, sl2, sl3 = st.columns(3)
             with sl1:
@@ -1080,8 +1184,6 @@ elif st.session_state.current_app == "NB":
     for gv, allowed_order in custom_orders.items():
         if gv in work_df.columns and allowed_order:
             work_df = work_df[work_df[gv].astype(str).isin(allowed_order)]
-
-    PALETTE = ["#3DB7E4", "#72A0E5", "#F4A261", "#2A9D8F", "#E76F51", "#9B5DE5", "#E9C46A", "#00BBF9"]
 
     def build_minitab_normal_boxplot(df_sub, y_list, grp_list, title_suffix=""):
         records = []
@@ -1144,7 +1246,12 @@ elif st.session_state.current_app == "NB":
 
         color_map = {}
         for i, ck in enumerate(color_keys):
-            color_map[str(ck)] = hex_to_rgba(nb_fill_hex, 0.90) if len(color_keys) == 1 else hex_to_rgba(PALETTE[i % len(PALETTE)], 0.90)
+            ck_str = str(ck)
+            if color_by_col == "สีเดียวกันทั้งหมด":
+                color_map[ck_str] = hex_to_rgba(nb_fill_hex, 0.90)
+            else:
+                chosen_hex = custom_group_colors.get(ck_str, PALETTE[i % len(PALETTE)])
+                color_map[ck_str] = hex_to_rgba(chosen_hex, 0.90)
 
         mean_x, mean_y = [], []
         summary_rows = []
@@ -1189,6 +1296,7 @@ elif st.session_state.current_app == "NB":
                 legendgroup=str(ck),
                 showlegend=show_leg,
                 width=nb_box_width,
+                whiskerwidth=0,
                 boxpoints="all" if show_ind_points else "outliers",
                 jitter=0.25 if show_ind_points else 0,
                 pointpos=0,
@@ -1404,6 +1512,7 @@ elif st.session_state.current_app == "NB":
                 "nb_fill_hex": nb_fill_hex,
                 "nb_line_hex": nb_line_hex,
                 "color_by_col": color_by_col,
+                "group_colors": custom_group_colors,
                 "show_mean_symbol": show_mean_symbol,
                 "show_mean_line": show_mean_line,
                 "show_ind_points": show_ind_points,
