@@ -184,7 +184,7 @@ if "editor_ver" not in st.session_state:
 
 def clear_nb_dynamic_states():
     for k in list(st.session_state.keys()):
-        if k.startswith(("ord_items_", "chk_", "grp_col_pick_")) or k == "nb_y_vars":
+        if k.startswith(("ord_items_", "chk_", "grp_col_pick_", "row_range_")) or k in ("nb_y_vars", "nb_export_zip", "fa_export_zip"):
             del st.session_state[k]
 
 # ==============================================================================
@@ -912,8 +912,14 @@ elif st.session_state.current_app == "NB":
                     y_vars = [y_var] if y_var else []
                 else:
                     saved_y_vars = ls.get("nb_y_vars", default_y_cols)
+                    known_cols = set(ls.get("known_cols", []))
                     if "nb_y_vars" not in st.session_state or not set(st.session_state.nb_y_vars).issubset(set(all_cols)):
-                        st.session_state.nb_y_vars = [y for y in saved_y_vars if y in all_cols] if saved_y_vars else default_y_cols
+                        init_y = [y for y in saved_y_vars if y in all_cols] if saved_y_vars else list(default_y_cols)
+                        if known_cols:
+                            for col_new in default_y_cols:
+                                if col_new not in known_cols and col_new not in init_y:
+                                    init_y.append(col_new)
+                        st.session_state.nb_y_vars = init_y if init_y else default_y_cols
                     yb1, yb2 = st.columns(2)
                     if yb1.button("✅ เลือกทุกพอยต์", use_container_width=True):
                         st.session_state.nb_y_vars = default_y_cols
@@ -938,14 +944,16 @@ elif st.session_state.current_app == "NB":
                     index=(["ไม่แยกเพิ่ม"] + all_cols).index(saved_split) if saved_split in (["ไม่แยกเพิ่ม"] + all_cols) else 0
                 )
 
-        # --- แท็บ 2: เรียงลำดับ Box แบบกดปุ่ม ⬆️ / ⬇️ และติ๊กซ่อน-แสดง ---
+        # --- แท็บ 2: เรียงลำดับ Box แบบกดปุ่ม ⬆️ / ⬇️ และติ๊กซ่อน-แสดง (โชว์ข้อมูลใหม่ให้อัตโนมัติ) ---
         custom_orders = {}
+        hidden_orders = {}
         with nb_tab2:
             if not group_vars:
                 st.info("ยังไม่ได้เลือกคอลัมน์แบ่งกลุ่มในแท็บ '1. พอยต์ & กลุ่ม'")
             else:
-                st.caption("💡 กดปุ่ม **⬆️ / ⬇️** เพื่อเลื่อนลำดับได้ทันที (บน → ล่าง = ซ้าย → ขวาบนกราฟ) และติ๊กออกหากต้องการซ่อนบางรายการ")
+                st.caption("💡 กดปุ่ม **⬆️ / ⬇️** เพื่อเลื่อนลำดับได้ทันที (บน → ล่าง = ซ้าย → ขวาบนกราฟ) และติ๊กออกหากต้องการซ่อนบางรายการ (ข้อมูลที่เพิ่มใหม่จะแสดงให้อัตโนมัติ)")
                 saved_orders = ls.get("custom_orders", {})
+                saved_hidden = ls.get("hidden_orders", {})
                 ord_cols = st.columns(min(len(group_vars), 2), gap="medium")
 
                 for idx_g, gv in enumerate(group_vars):
@@ -956,8 +964,15 @@ elif st.session_state.current_app == "NB":
                     if state_key not in st.session_state:
                         if gv in saved_orders and saved_orders[gv]:
                             s_list = [v for v in saved_orders[gv] if v in auto_sorted]
-                            rem = [v for v in auto_sorted if v not in s_list]
-                            st.session_state[state_key] = [{"val": v, "show": True} for v in s_list] + [{"val": v, "show": False} for v in rem]
+                            h_set = set(str(x) for x in saved_hidden.get(gv, []))
+                            # ข้อมูลที่เพิ่งเพิ่มใหม่ (ไม่ได้อยู่ใน saved_orders และไม่ได้ถูกตั้งใจซ่อน) ให้แสดงอัตโนมัติ
+                            new_vals = [v for v in auto_sorted if v not in s_list and v not in h_set]
+                            hid_vals = [v for v in auto_sorted if v not in s_list and v in h_set]
+                            st.session_state[state_key] = (
+                                [{"val": v, "show": True} for v in s_list]
+                                + [{"val": v, "show": True} for v in new_vals]
+                                + [{"val": v, "show": False} for v in hid_vals]
+                            )
                         else:
                             st.session_state[state_key] = [{"val": v, "show": True} for v in auto_sorted]
                     else:
@@ -1012,6 +1027,7 @@ elif st.session_state.current_app == "NB":
 
                     selected_vals = [it["val"] for it in items if it["show"]]
                     custom_orders[gv] = selected_vals if selected_vals else auto_sorted
+                    hidden_orders[gv] = [it["val"] for it in items if not it["show"]]
 
         # --- แท็บ 3: เส้น Spec & Inner (±) ---
         with nb_tab3:
@@ -1107,7 +1123,6 @@ elif st.session_state.current_app == "NB":
                 show_mean_line = st.checkbox("ลากเส้นเชื่อมจุดค่าเฉลี่ย", value=ls.get("show_mean_line", False))
                 show_ind_points = st.checkbox("แสดงจุดข้อมูลทั้งหมด (Individual Points)", value=ls.get("show_ind_points", False))
 
-            # แสดงตัวเลือกสีแยกรายกลุ่มเมื่อเปิด "แยกสีกล่องตามกลุ่ม"
             if color_by_col != "สีเดียวกันทั้งหมด" and color_by_col in edited_df.columns:
                 color_keys_ui = custom_orders.get(
                     color_by_col,
@@ -1150,9 +1165,21 @@ elif st.session_state.current_app == "NB":
             fl1, fl2 = st.columns([1.5, 1.5])
             with fl1:
                 max_r = max(1, len(edited_df))
-                saved_range = ls.get("row_range", [1, max_r])
-                saved_range[1] = min(saved_range[1], max_r)
-                row_range = st.slider("เลือกช่วงแถวข้อมูล (Row #):", 1, max_r, tuple(saved_range))
+                saved_range = list(ls.get("row_range", [1, max_r]))
+                saved_max_r = ls.get("saved_max_r", None)
+                # หากเดิมเลือกถึงแถวสุดท้าย (หรือไฟล์เก่าที่มีแถวเพิ่มขึ้น) ให้ขยายช่วงแถวอัตโนมัติ
+                if saved_max_r is None:
+                    if max_r > saved_range[1]:
+                        saved_range[1] = max_r
+                elif saved_range[1] >= saved_max_r:
+                    saved_range[1] = max_r
+                saved_range[0] = max(1, min(saved_range[0], max_r))
+                saved_range[1] = max(saved_range[0], min(saved_range[1], max_r))
+                row_range = st.slider(
+                    "เลือกช่วงแถวข้อมูล (Row #):",
+                    1, max_r, tuple(saved_range),
+                    key=f"row_range_{st.session_state.editor_ver}_{max_r}"
+                )
             with fl2:
                 exclude_rows_str = st.text_input("ยกเว้นแถวที่ระบุ (เช่น 2, 5, 8-12):", value=ls.get("exclude_rows_str", ""))
 
@@ -1499,8 +1526,10 @@ elif st.session_state.current_app == "NB":
             settings_json = json.dumps({
                 "plot_scope_idx": 0 if "หลายพอยต์" in plot_scope else 1,
                 "nb_y_vars": y_vars,
+                "known_cols": all_cols,
                 "group_vars": group_vars,
                 "custom_orders": custom_orders,
+                "hidden_orders": hidden_orders,
                 "show_spec_nb": show_spec_nb,
                 "use_inner_spec": use_inner_spec,
                 "global_inner_dev": global_inner_dev,
@@ -1508,6 +1537,7 @@ elif st.session_state.current_app == "NB":
                 "panel_cols_count_idx": 0 if panel_cols_count == 1 else 1,
                 "split_by_col": split_by_col,
                 "row_range": list(row_range),
+                "saved_max_r": max_r,
                 "exclude_rows_str": exclude_rows_str,
                 "nb_fill_hex": nb_fill_hex,
                 "nb_line_hex": nb_line_hex,
